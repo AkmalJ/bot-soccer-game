@@ -1,0 +1,82 @@
+// chase-camera.js — the camera the game is judged through. In play
+// it rides behind whoever is live, high enough to look down at about
+// 35 degrees, so the carrier is big in the foreground and five or six
+// other players and the ball still read around him — the Flash Peak
+// feel, widened just enough to show a 4v4. On the title screen it
+// holds the low wide view from behind a goal; at a goal it swings to
+// the scorer; at full time it pulls back over the whole arena.
+(function () {
+  "use strict";
+  const C = window.Blitz.CONFIG;
+
+  function makeChaseCamera(camera) {
+    return {
+      camera,
+      mode: "title", // title | chase | goal | wide
+      fixedPos: null,
+      fixedLook: null,
+      orbitAngle: 0,
+
+      setFixed(pos, look) {
+        this.mode = "fixed";
+        this.fixedPos = pos;
+        this.fixedLook = look;
+      },
+
+      update(state, dt) {
+        const cam = this.camera;
+        if (this.mode === "fixed" && this.fixedPos) {
+          cam.position.lerp(new THREE.Vector3(this.fixedPos.x, this.fixedPos.y, this.fixedPos.z), 0.2);
+          cam.lookAt(this.fixedLook.x, this.fixedLook.y, this.fixedLook.z);
+          return;
+        }
+        if (this.mode === "title") {
+          this.orbitAngle += dt * 0.03;
+          const x = -66 + Math.sin(this.orbitAngle) * 3;
+          cam.position.lerp(new THREE.Vector3(x, 13, Math.sin(this.orbitAngle * 0.7) * 6), 0.04);
+          cam.lookAt(20, 0, 0);
+          return;
+        }
+        if (this.mode === "goal" && state.lastScorer) {
+          const s = state.lastScorer;
+          this.orbitAngle += dt * 0.7;
+          cam.position.lerp(
+            new THREE.Vector3(s.pos.x + Math.cos(this.orbitAngle) * 8, 3.4, s.pos.z + Math.sin(this.orbitAngle) * 8),
+            0.06
+          );
+          cam.lookAt(s.pos.x, 1.4, s.pos.z);
+          return;
+        }
+        if (this.mode === "wide") {
+          cam.position.lerp(new THREE.Vector3(-58, 34, 44), 0.04);
+          cam.lookAt(0, 0, 0);
+          return;
+        }
+        // Chase: behind the live player, toward the goal he attacks
+        // (or, defending, toward the ball).
+        const active = state.active;
+        if (!active) return;
+        const dir = active.team.id === "home" ? 1 : -1;
+        let focusX = active.pos.x + dir * C.chaseLookAhead;
+        let focusZ = active.pos.z;
+        if (state.ball.holder && state.ball.holder.team.id !== active.team.id) {
+          focusX = state.ball.pos.x;
+          focusZ = state.ball.pos.z;
+        }
+        const back = state.ball.holder === active ? dir : Math.sign(focusX - active.pos.x) || dir;
+        const targetPos = new THREE.Vector3(
+          active.pos.x - back * C.chaseDistance,
+          C.chaseHeight,
+          active.pos.z - (focusZ - active.pos.z) * 0.35 - back * 2.5
+        );
+        targetPos.x = Math.max(-C.wallX - 9, Math.min(C.wallX + 9, targetPos.x));
+        targetPos.z = Math.max(-C.wallZ - 12, Math.min(C.wallZ + 12, targetPos.z));
+        cam.position.lerp(targetPos, 0.09);
+        cam.lookAt(focusX, 0.8, focusZ);
+      },
+    };
+  }
+
+  window.Blitz = window.Blitz || {};
+  window.Blitz.makeChaseCamera = makeChaseCamera;
+})();
