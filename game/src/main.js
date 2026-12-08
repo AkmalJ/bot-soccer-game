@@ -524,7 +524,21 @@
     } else {
       // A staged frame: fully frozen, exactly as staged — including
       // the bounce mark's glow, which a live update would fade away.
-      for (const p of players) p.figure.update(dt, 0, 0);
+      // A figure the staging wants mid-stride carries a stagedPose:
+      // it is driven through the same update path live play uses —
+      // the fake speed sets the swing, the held runPhase picks the
+      // stride instant — with dt pinned to 0 so the pose cannot
+      // drift between the staging and the capture. Live play never
+      // sets stagedPose and never runs this branch.
+      for (const p of players) {
+        if (p.stagedPose) {
+          p.figure.runPhase = p.stagedPose.phase;
+          p.figure.update(0, p.stagedPose.speed, 0);
+          if (p.stagedPose.armsUp) p.figure.celebrate();
+        } else {
+          p.figure.update(dt, 0, 0);
+        }
+      }
     }
     ballView.update(dt, state.ball.pos);
     chaseCam.update(state, dt);

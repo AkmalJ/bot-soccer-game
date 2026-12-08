@@ -19,6 +19,14 @@
     p.figure.group.position.set(x, 0, z);
     p.figure.group.rotation.y = Math.atan2(Math.cos(p.facing), Math.sin(p.facing));
   }
+  // A staged stride: the frozen frame loop drives the figure
+  // through the game's own update path with this fake speed (the
+  // swing) and this held runPhase (the instant of the stride), so a
+  // still frame can hold a run instead of a team-photo stand. armsUp
+  // layers the figure's own celebrate pose over the stride.
+  function pose(p, speed, phase, armsUp) {
+    p.stagedPose = { speed, phase, armsUp: !!armsUp };
+  }
   function freeBall(state, x, z) {
     state.ball.holder = null;
     state.ball.receiver = null;
@@ -86,27 +94,50 @@
       raka.skillCd = 3;
       state.meter.passesInRow.home = 4;
       state.meter.meter.home = 80;
-      place(raka, 14, -4, 0);
+      place(raka, 14, -4, 12);
       raka.ghostUntil = 999; // mid Ghost Dribble, leaned into the run
-      // The frame is staged tight around the run: Kian lunging in
-      // close in front, Sora and Milo on runs ahead of the ball, Vera
-      // and Dario closing from the far side, Ozan at the far edge and
-      // Reno on his line — seven figures around the hero, not a lone
-      // carrier on an empty pitch.
-      place(player(state, "kian"), 17.8, -2.2, 205); // closing on the carrier
-      place(player(state, "sora"), 25, 7, 15);
-      place(player(state, "milo"), 23, -14, -5);
-      place(player(state, "bima"), -24, -8, 0);
-      place(player(state, "vera"), 31, -9, 185);
-      place(player(state, "dario"), 33, 3, 190);
-      place(player(state, "ozan"), 37, -15, 200);
-      // The 6v6 bodies fill the frame's edges: Jalu screening behind
-      // the run, Tara wide on the far flank, Serkan and Vane closing
-      // the far side — eleven field players stand in this frame.
-      place(player(state, "jalu"), 10, 6, -10);
-      place(player(state, "tara"), 21, 12, 10);
-      place(player(state, "serkan"), 29, -16, 195);
-      place(player(state, "vane"), 35, 8, 190);
+      pose(raka, 8.5, 2.2); // mid-stride, driving at the goal
+      // The frame is staged as a live attacking moment in depth
+      // layers, not a team photo: everyone is mid-stride at their
+      // own phase of the run cycle, facing the way their run takes
+      // them, at four distinct distances from the camera.
+      // NEAR layer — Tara bursts into the frame on the near flank,
+      // a step behind-left of the carrier but nearer the camera, so
+      // she stands noticeably larger than Raka and fills the grass
+      // the old frame left bare in the bottom-left. Her spot is
+      // measured against the HUD: her body lands right of the
+      // player card and above the bottom strip.
+      place(player(state, "tara"), 12.9, -5.5, 28);
+      pose(player(state, "tara"), 9, 0.7);
+      // MID layer — the duel and the support around it: Kian
+      // pressing in close from the front-right, mid-lunge at the
+      // carrier; Milo driving up the left in support; Vera closing
+      // on the carrier from mid-left; Sora sprinting ahead-right
+      // toward the box.
+      place(player(state, "kian"), 18.5, -0.5, 200);
+      pose(player(state, "kian"), 7.5, 3.9);
+      place(player(state, "milo"), 19, -13, 30);
+      pose(player(state, "milo"), 7, 5.3);
+      place(player(state, "vera"), 25, -10.5, 138);
+      pose(player(state, "vera"), 8.5, 4.6);
+      place(player(state, "sora"), 27, 5, 8);
+      pose(player(state, "sora"), 9.5, 1.5);
+      // FAR layer — the rest of the match recovering at varied
+      // depths and angles: Bima jogging across the back, Jalu
+      // turned to face the play he screens, and the Tempest four
+      // getting back toward their goal, each on his own line.
+      place(player(state, "bima"), 26, -19, 130);
+      pose(player(state, "bima"), 5.5, 1.1);
+      place(player(state, "jalu"), 30, 13, 225);
+      pose(player(state, "jalu"), 6, 5.5);
+      place(player(state, "dario"), 36, -6, 355);
+      pose(player(state, "dario"), 8, 2.0);
+      place(player(state, "ozan"), 40, -14, 170);
+      pose(player(state, "ozan"), 6, 4.9);
+      place(player(state, "serkan"), 31, 10, 195);
+      pose(player(state, "serkan"), 7, 5.7);
+      place(player(state, "vane"), 38, 7, 340);
+      pose(player(state, "vane"), 9, 4.4);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 3);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, -2);
       // At his feet, but stepped half a pace to his right-front: dead
@@ -124,9 +155,9 @@
       // than the hero himself and read as a rendering bug, while a
       // tapering trail reads as speed.
       const ghostSpots = [
-        { x: 12.2, z: -4.6, opacity: 0.28, scale: 0.88 },
-        { x: 10.8, z: -5.1, opacity: 0.18, scale: 0.8 },
-        { x: 9.6, z: -5.5, opacity: 0.1, scale: 0.72 },
+        { x: 12.1, z: -4.4, opacity: 0.28, scale: 0.88, phase: 2.4 },
+        { x: 10.8, z: -4.7, opacity: 0.18, scale: 0.8, phase: 2.9 },
+        { x: 9.5, z: -5.0, opacity: 0.1, scale: 0.72, phase: 3.4 },
       ];
       for (const spot of ghostSpots) {
         const ghost = B.makePlayerFigure(homeTeam, raka.roster, homeTeam.skinTones[rakaIndex]);
@@ -141,6 +172,10 @@
         ghost.group.scale.setScalar(spot.scale);
         ghost.group.position.set(spot.x, 0, spot.z);
         ghost.group.rotation.y = Math.atan2(Math.cos(raka.facing), Math.sin(raka.facing));
+        // Pin the stride instant (update advances runPhase by the
+        // step it is given): a ghost caught with its legs together
+        // reads as a standing copy, not as speed.
+        ghost.runPhase = spot.phase - 0.016 * (4 + 8 * 1.6);
         ghost.update(0.016, 8);
         ghost.group.position.set(spot.x, ghost.group.position.y, spot.z);
         hooks.scene.add(ghost.group);
@@ -165,6 +200,7 @@
       state.lastScorer = raka;
       raka.stats.goals = 2;
       place(raka, 26, -25, -18);
+      pose(raka, 3, 1.9); // the strike's follow-through, still moving
       freeBall(state, 49.5, 1.5);
       state.ball.pos.y = 1.1;
       state.ball.blaze = true;
@@ -285,13 +321,28 @@
       reno.figure.update(0.016, 0, 1);
       const bara = state.keepers[0];
       bara.figure.group.position.set(bara.pos.x, 0, bara.pos.z);
-      place(player(state, "ozan"), 40, 6, 160);
+      // The rest of the match reacts around the goal — placed and
+      // posed to keep the trail's sightline and the net clear: the
+      // arc's band runs from Raka through the wall strike to the
+      // goal mouth, and nobody new stands on that line.
+      place(player(state, "ozan"), 40, 6, -28); // near side, turning toward the goal he just saw scored on
+      pose(player(state, "ozan"), 4, 2.4);
       place(player(state, "vera"), 45, -18, 200); // under the arc: the curve bends around her
+      pose(player(state, "vera"), 5, 4.2);
       place(player(state, "sora"), 27, 14, 0);
-      place(player(state, "milo"), 12, 2, 0);
+      pose(player(state, "sora"), 6, 0.9);
+      place(player(state, "milo"), 43, -12, 55); // arriving at the far edge of the box, arms up, turning to the goal
+      pose(player(state, "milo"), 2, 1.0, true);
       place(player(state, "bima"), -20, -6, 0);
+      pose(player(state, "bima"), 5, 1.8);
       place(player(state, "kian"), 18, -16, 180);
-      place(player(state, "dario"), 4, 16, 180);
+      pose(player(state, "kian"), 7, 5.9);
+      place(player(state, "dario"), 20, -28, 40); // trailing the play on the far side, still chasing it in
+      pose(player(state, "dario"), 8, 1.1);
+      place(player(state, "tara"), 24, -20, 50);
+      pose(player(state, "tara"), 7.5, 4.2);
+      place(player(state, "serkan"), 38, -24, 60); // beaten on the far side, turning back to the goal
+      pose(player(state, "serkan"), 5, 5.1);
       state.active = raka;
       // High enough to look down on the arc's plan shape — a low
       // camera along the shot's axis flattens the bend into a straight
