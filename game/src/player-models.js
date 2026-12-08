@@ -331,7 +331,7 @@
     const group = new THREE.Group();
     group.add(ball);
     const blob = new THREE.Mesh(
-      new THREE.CircleGeometry(0.56, 14),
+      new THREE.CircleGeometry(0.42, 14),
       new THREE.MeshBasicMaterial({ color: 0x0a2e12, transparent: true, opacity: 0.3 })
     );
     blob.rotation.x = -Math.PI / 2;
@@ -360,10 +360,10 @@
         opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false,
       })
     );
-    ballHalo.scale.setScalar(2.15);
+    ballHalo.scale.setScalar(1.61);
     group.add(ballHalo);
     const ballRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.66, 0.8, 32),
+      new THREE.RingGeometry(0.495, 0.6, 32),
       new THREE.MeshBasicMaterial({
         color: 0xffffff, transparent: true, opacity: 0.9,
         side: THREE.DoubleSide, depthWrite: false,

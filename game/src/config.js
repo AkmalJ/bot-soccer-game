@@ -26,7 +26,7 @@
     keeperSpeed: 7.5,
     playerRadius: 0.9,
     ballRadius: 0.42, // the physics radius: wall bounces clamp on it, play reads only this
-    ballVisualRadius: 0.48, // the drawn ball, ~14% wider than physics so it reads in every frame at a football's proportion; physics never reads it
+    ballVisualRadius: 0.36, // the drawn ball, deliberately under the physics radius: the white ground ring, halo and measured staging positions (v6) do the finding now, so the sphere itself reads as a true football proportion against a shin; physics never reads it
 
     // Stamina: sprinting drains, standing and walking recover.
     staminaMax: 100,
