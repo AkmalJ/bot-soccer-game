@@ -78,7 +78,7 @@
     const hem = add(new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.295, 0.07, 16), trim));
     hem.position.y = 1.29;
     const shoulders = add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), kit));
-    shoulders.scale.set(1.95, 0.62, 0.95);
+    shoulders.scale.set(2.08, 0.62, 0.95);
     shoulders.position.y = 1.97;
     const collar = add(new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.14, 0.06, 12), trim));
     collar.position.y = 1.99;
@@ -174,10 +174,16 @@
     // shorts, then the team sock with its white band and a dark boot.
     const makeLeg = (side) => {
       const leg = new THREE.Group();
+      // A ball at the hip pivot, so the leg never opens a gap
+      // against the pelvis when it swings.
+      const hip = add(new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), shortsMat), leg);
       const shorts = add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.3, 12), shortsMat), leg);
       shorts.position.y = -0.15;
       const shortsHem = add(new THREE.Mesh(new THREE.CylinderGeometry(0.137, 0.134, 0.05, 12), trim), leg);
       shortsHem.position.y = -0.275;
+      // A trim stripe down the outside of the shorts.
+      const stripe = add(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.075), trim), leg);
+      stripe.position.set(0.138 * side, -0.15, 0);
       const thigh = add(new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.088, 0.26, 12), skin), leg);
       thigh.position.y = -0.43;
       const sock = add(new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, 0.36, 12), kit), leg);
@@ -194,8 +200,14 @@
     // a skin forearm and a hand sphere below it.
     const makeArm = (side) => {
       const arm = new THREE.Group();
+      // A ball at the shoulder pivot, filling the joint where the
+      // arm leaves the shoulder mass, and a trim cuff where the
+      // jersey sleeve ends.
+      const shoulderBall = add(new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), kit), arm);
       const upper = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.2, 4, 10), kit), arm);
       upper.position.y = -0.16;
+      const cuff = add(new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.09, 0.07, 12), trim), arm);
+      cuff.position.y = -0.30;
       const fore = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.2, 4, 10), skin), arm);
       fore.position.y = -0.44;
       // The keeper's hands are pale gloves, a third bigger than a
@@ -326,12 +338,12 @@
     trailGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 3), 3));
     const trail = new THREE.Line(
       trailGeo,
-      new THREE.LineBasicMaterial({ color: 0xff6a00, transparent: true, opacity: 0.9 })
+      new THREE.LineBasicMaterial({ color: 0xf55f00, transparent: true, opacity: 0.9 })
     );
     trail.visible = false;
     const embers = new THREE.Points(
       trailGeo,
-      new THREE.PointsMaterial({ color: 0xff7d1f, size: 1.6, sizeAttenuation: true, transparent: true, opacity: 0.95 })
+      new THREE.PointsMaterial({ color: 0xff6d12, size: 1.6, sizeAttenuation: true, transparent: true, opacity: 0.95 })
     );
     embers.visible = false;
     const trailGlow = new THREE.PointLight(0xff8c2e, 0, 16);
@@ -353,11 +365,13 @@
     // band keeps its contrast the whole way across the frame. The
     // colour is a deep orange-red on purpose: ACES tone mapping
     // pushes bright orange toward yellow, and the v3 grade rendered
-    // 0xff7a1e as pale straw — 0xf95d00 survives the grade as fire.
+    // 0xff7a1e as pale straw. The v5 grade lowers exposure for
+    // contrast, so the ribbon sits deeper still — 0xe64e00 — and
+    // keeps reading as fire instead of dimming with the frame.
     const ribbon = new THREE.Mesh(
       ribbonGeo,
       new THREE.MeshBasicMaterial({
-        color: 0xf95d00, transparent: true, opacity: 0.95,
+        color: 0xe64e00, transparent: true, opacity: 0.95,
         side: THREE.DoubleSide, depthWrite: false,
       })
     );

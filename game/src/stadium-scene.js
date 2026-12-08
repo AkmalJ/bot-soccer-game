@@ -31,7 +31,7 @@
     return canvasTexture(2048, 1280, (g, w, h) => {
       const stripeW = w / 12;
       for (let i = 0; i < 12; i++) {
-        g.fillStyle = i % 2 ? "#268a37" : "#35a848";
+        g.fillStyle = i % 2 ? "#1c6b2d" : "#2f9440";
         g.fillRect(i * stripeW, 0, stripeW, h);
       }
       // No real pitch is two flat greens: each mowing stripe gets its
@@ -41,7 +41,7 @@
       // drawn after this, so they stay crisp on top.
       const rnd = window.Blitz.makeRandom(20261208);
       for (let i = 0; i < 12; i++) {
-        const lift = rnd.range(-5, 6);
+        const lift = rnd.range(-3, 4);
         g.fillStyle = lift >= 0
           ? `rgba(255,255,220,${(lift / 255).toFixed(3)})`
           : `rgba(6,40,14,${(-lift / 255).toFixed(3)})`;
@@ -50,7 +50,7 @@
       for (let i = 0; i < 24000; i++) {
         const light = rnd.chance(0.5);
         g.fillStyle = light
-          ? `rgba(205,255,175,${rnd.range(0.07, 0.16).toFixed(3)})`
+          ? `rgba(205,255,175,${rnd.range(0.05, 0.12).toFixed(3)})`
           : `rgba(8,42,15,${rnd.range(0.07, 0.15).toFixed(3)})`;
         g.fillRect(rnd.next() * w, rnd.next() * h, rnd.range(1.5, 3.5), rnd.range(1.5, 3.5));
       }
@@ -75,12 +75,12 @@
       wear(px(0), pz(0), 110, 0.13);
       wear(px(-37), pz(0), 70, 0.08);
       wear(px(37), pz(0), 70, 0.08);
-      g.strokeStyle = "rgba(246,246,240,0.92)";
-      g.lineWidth = 5;
+      g.strokeStyle = "rgba(255,255,255,0.98)";
+      g.lineWidth = 6;
       g.strokeRect(px(-C.pitchLength / 2), pz(-C.pitchWidth / 2), C.pitchLength * sx, C.pitchWidth * sz);
       g.beginPath(); g.moveTo(px(0), pz(-C.pitchWidth / 2)); g.lineTo(px(0), pz(C.pitchWidth / 2)); g.stroke();
       g.beginPath(); g.arc(px(0), pz(0), 9.15 * sx, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = "#f6f6f0";
+      g.fillStyle = "#ffffff";
       g.beginPath(); g.arc(px(0), pz(0), 6, 0, Math.PI * 2); g.fill();
       for (const side of [-1, 1]) {
         const gx = side * (C.pitchLength / 2);
@@ -123,9 +123,9 @@
   function netTexture() {
     return canvasTexture(128, 128, (g, w, h) => {
       g.clearRect(0, 0, w, h);
-      g.strokeStyle = "rgba(255,255,255,0.55)";
-      g.lineWidth = 2;
-      for (let i = 0; i <= w; i += 16) {
+      g.strokeStyle = "rgba(255,255,255,0.5)";
+      g.lineWidth = 1.5;
+      for (let i = 0; i <= w; i += 11) {
         g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke();
         g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke();
       }
@@ -157,12 +157,12 @@
   function skyTexture() {
     return canvasTexture(32, 512, (g, w, h) => {
       const grad = g.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "#1d1236");
-      grad.addColorStop(0.45, "#462266");
-      grad.addColorStop(0.68, "#8f2a55");
-      grad.addColorStop(0.84, "#e56a1c");
-      grad.addColorStop(0.94, "#ffae45");
-      grad.addColorStop(1, "#ffc44d");
+      grad.addColorStop(0, "#180e2c");
+      grad.addColorStop(0.45, "#3a1a58");
+      grad.addColorStop(0.68, "#7c2349");
+      grad.addColorStop(0.84, "#d95f16");
+      grad.addColorStop(0.94, "#f59e38");
+      grad.addColorStop(1, "#ffb53e");
       g.fillStyle = grad;
       g.fillRect(0, 0, w, h);
     });
@@ -182,37 +182,110 @@
     return new THREE.CanvasTexture(canvas);
   }
 
+  // A tube stretched between two points, for goal frames and
+  // stanchions: the cylinder is centred on the midpoint and aimed
+  // along the line, so any two corners can be joined cleanly.
+  function tubeBetween(a, b, radius, mat) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 12), mat);
+    mesh.position.copy(a).addScaledVector(dir, 0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    mesh.castShadow = true;
+    return mesh;
+  }
+
+  // One patch of net: a grid of points laid out by pointAt(u, v),
+  // with the net texture tiled by the uv scale so the mesh cells
+  // stay the same real-world size on every face of the goal.
+  function netPatch(cols, rows, pointAt, cellsX, cellsY, baseTex) {
+    const positions = [];
+    const uvs = [];
+    const index = [];
+    for (let j = 0; j <= rows; j++) {
+      for (let i = 0; i <= cols; i++) {
+        const p = pointAt(i / cols, j / rows);
+        positions.push(p.x, p.y, p.z);
+        uvs.push((i / cols) * cellsX, (j / rows) * cellsY);
+      }
+    }
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
+        index.push(a, b, c, b, d, c);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(index);
+    geo.computeVertexNormals();
+    const tex = baseTex.clone();
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false,
+    }));
+  }
+
+  // A goal built like a real stadium goal: round tube posts and
+  // crossbar in glossy white with a sphere at each top corner so
+  // the joint reads as one welded frame, angled back stanchions
+  // running down to a ground frame behind the line, and a fine
+  // net that drapes down the slope and sags a little in the
+  // middle instead of hanging as three flat planes. The mouth
+  // keeps the old frame's inner edges, so no staged read changes.
   function buildGoal(sign) {
     const goal = new THREE.Group();
-    const postMat = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.4 });
-    const post = (x, y, z, sx, sy, sz) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), postMat);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      goal.add(mesh);
-    };
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xf5f7f9, roughness: 0.32 });
     const gx = sign * C.goalLineX;
-    post(gx, 1.6, -C.goalWidth / 2, 0.35, 3.2, 0.35);
-    post(gx, 1.6, C.goalWidth / 2, 0.35, 3.2, 0.35);
-    post(gx, 3.2, 0, 0.35, 0.35, C.goalWidth + 0.35);
-    const netMat = new THREE.MeshBasicMaterial({
-      map: netTexture(), transparent: true, side: THREE.DoubleSide, depthWrite: false,
-    });
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(C.goalWidth, 3.2), netMat);
-    back.position.set(gx + sign * C.goalDepth, 1.6, 0);
-    back.rotation.y = Math.PI / 2;
-    goal.add(back);
+    const half = C.goalWidth / 2;
+    const depth = C.goalDepth;
+    const barY = 3.14;
+    const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
     for (const side of [-1, 1]) {
-      const wallNet = new THREE.Mesh(new THREE.PlaneGeometry(C.goalDepth, 3.2), netMat);
-      wallNet.position.set(gx + (sign * C.goalDepth) / 2, 1.6, side * (C.goalWidth / 2));
-      goal.add(wallNet);
+      goal.add(tubeBetween(v3(gx, 0, side * half), v3(gx, barY, side * half), 0.11, postMat));
+      const corner = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), postMat);
+      corner.position.set(gx, barY, side * half);
+      corner.castShadow = true;
+      goal.add(corner);
+      goal.add(tubeBetween(v3(gx, barY, side * half), v3(gx + sign * depth, 0.06, side * half), 0.055, postMat));
+      goal.add(tubeBetween(v3(gx, 0.06, side * half), v3(gx + sign * depth, 0.06, side * half), 0.05, postMat));
+    }
+    goal.add(tubeBetween(v3(gx, barY, -half), v3(gx, barY, half), 0.11, postMat));
+    goal.add(tubeBetween(v3(gx + sign * depth, 0.06, -half), v3(gx + sign * depth, 0.06, half), 0.05, postMat));
+
+    const baseTex = netTexture();
+    // The back net: hung from the crossbar, draped down the
+    // stanchion slope to the ground frame, bellied away from the
+    // pitch in the middle where a caught ball would push it.
+    goal.add(netPatch(16, 10, (u, v) => {
+      const sag = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * 0.35;
+      return v3(
+        gx + sign * (depth * v + sag),
+        barY * (1 - v) + 0.02,
+        -half + u * C.goalWidth
+      );
+    }, 2.7, 1.1, baseTex));
+    // The side nets: full height at the mouth, sloping away to
+    // nothing at the back, bellied a touch toward the middle.
+    for (const side of [-1, 1]) {
+      goal.add(netPatch(10, 8, (u, v) => {
+        const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * 0.18;
+        return v3(
+          gx + sign * depth * u,
+          barY * (1 - u) * v + 0.02,
+          side * (half - belly)
+        );
+      }, 0.8, 0.65, baseTex));
     }
     return goal;
   }
 
   function buildStadium(scene, random) {
-    scene.background = new THREE.Color(0x2a1844);
-    scene.fog = new THREE.Fog(0x3a2148, 300, 700);
+    scene.background = new THREE.Color(0x221338);
+    scene.fog = new THREE.Fog(0x2e1a3e, 300, 700);
 
     const sky = new THREE.Mesh(
       new THREE.SphereGeometry(760, 24, 16),
@@ -220,9 +293,9 @@
     );
     scene.add(sky);
 
-    const hemi = new THREE.HemisphereLight(0xffd9a8, 0x35455c, 1.0);
+    const hemi = new THREE.HemisphereLight(0xffd9a8, 0x2a3648, 0.7);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffa245, 1.9);
+    const sun = new THREE.DirectionalLight(0xffa245, 1.55);
     sun.position.set(-120, 70, -80);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -238,7 +311,7 @@
     // The rim light: a warm wash from the far side of the arena, no
     // shadows of its own. It catches shoulders, hair and the tops of
     // heads so every figure pops off the grass behind it.
-    const rim = new THREE.DirectionalLight(0xff8a50, 0.6);
+    const rim = new THREE.DirectionalLight(0xff8a50, 0.45);
     rim.position.set(110, 45, 95);
     scene.add(rim);
 
@@ -252,7 +325,7 @@
     scene.add(pitch);
     const apron = new THREE.Mesh(
       new THREE.PlaneGeometry(150, 104),
-      new THREE.MeshStandardMaterial({ color: 0x20283a, roughness: 1 })
+      new THREE.MeshStandardMaterial({ color: 0x1a2130, roughness: 1 })
     );
     apron.rotation.x = -Math.PI / 2;
     apron.position.y = -0.06;

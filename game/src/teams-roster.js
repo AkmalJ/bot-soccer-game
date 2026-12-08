@@ -14,7 +14,7 @@
     id: "home",
     name: "CRIMSON COMETS",
     short: "CRI",
-    kit: 0xd40f2a,
+    kit: 0xa30d22,
     kitTrim: 0xffd23e,
     skinTones: [0xe8b98d, 0x8a5a34, 0xd9a066, 0x6e4423, 0xc98d5f, 0x7a4e2a],
     players: [
@@ -32,7 +32,7 @@
     id: "away",
     name: "TEAL TEMPEST",
     short: "TEA",
-    kit: 0x00a894,
+    kit: 0x00856f,
     kitTrim: 0xf2f5f7,
     skinTones: [0xd9a066, 0xe8b98d, 0x6e4423, 0x8a5a34, 0xe0aa72, 0x5d3a1e],
     players: [
