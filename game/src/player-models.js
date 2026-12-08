@@ -256,7 +256,7 @@
     group.add(marker);
 
     const figure = {
-      group, marker, roster: rosterEntry, team,
+      group, marker, blob, roster: rosterEntry, team,
       runPhase: Math.random() * Math.PI * 2,
       update(dt, speed, diving) {
         this.runPhase += dt * (4 + speed * 1.6);

@@ -143,18 +143,26 @@
       pose(player(state, "ozan"), 6, 4.9);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 3);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, -2);
-      // This frame only: no cast shadows. A dozen bodies at lunge
-      // distance overlap each other's directional shadows into dark
-      // patches smeared across the bright foreground grass — the
-      // third time the look has drawn the owner's eye — so the siege
-      // frame drops the cast shadow entirely and lets each figure's
-      // own blob disc ground it. Live play and the other three
-      // frames keep the v10 sun exactly as they were.
+      // This frame only: no shadows under the players at all. A
+      // dozen bodies at lunge distance overlapped each other's
+      // directional shadows into dark patches smeared across the
+      // bright foreground grass (v12 dropped the cast shadow), and
+      // the blob discs that stayed behind still read as player
+      // shadows to the owner's eye — so the siege frame now drops
+      // BOTH: castShadow off on every mesh and each figure's blob
+      // disc hidden. The figures ground through their stride
+      // contacts and the carrier's gold ring instead. The ball
+      // keeps its own blob, halo and white ring untouched — its
+      // findability is a separate, settled requirement. Live play
+      // and the other three frames keep the v10 sun and their blob
+      // discs exactly as they were.
       for (const p of state.players) {
         p.figure.group.traverse((node) => { if (node.isMesh) node.castShadow = false; });
+        p.figure.blob.visible = false;
       }
       for (const k of state.keepers) {
         k.figure.group.traverse((node) => { if (node.isMesh) node.castShadow = false; });
+        k.figure.blob.visible = false;
       }
       // At his feet, but stepped half a pace to his right-front: dead
       // ahead it hides between his boots from this camera; beside the
@@ -173,6 +181,9 @@
       ];
       for (const spot of ghostSpots) {
         const ghost = B.makePlayerFigure(homeTeam, raka.roster, homeTeam.skinTones[rakaIndex]);
+        // The ghost carries a blob disc too; this frame shows no
+        // player shadows at all, so its disc stays hidden as well.
+        ghost.blob.visible = false;
         ghost.group.traverse((node) => {
           if (node.isMesh) {
             // A translucent afterimage must not throw a solid shadow:
