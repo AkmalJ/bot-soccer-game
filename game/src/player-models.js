@@ -284,8 +284,10 @@
   }
 
   // The ball: a white sphere with proper pentagon panels drawn on
-  // its texture, plus its own blob shadow under its cast shadow, and
-  // the fire trail a Blaze Shot leaves behind it.
+  // its texture, drawn at the larger visual radius with a soft halo
+  // and a white ground ring so it can be found in any frame, plus
+  // its own blob shadow under its cast shadow, and the fire trail a
+  // Blaze Shot leaves behind it.
   function makeBall() {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -314,19 +316,62 @@
     for (const [x, y] of spots) pentagon(x, y, 15);
     const texture = new THREE.CanvasTexture(canvas);
     texture.encoding = THREE.sRGBEncoding;
+    // The drawn ball uses the VISUAL radius (~40% wider than the
+    // physics radius) and a faint emissive lift through its own
+    // texture, so the white stays clean and the pentagon panels keep
+    // their contrast even when the ball sits in a player's shadow.
     const ball = new THREE.Mesh(
-      new THREE.SphereGeometry(window.Blitz.CONFIG.ballRadius, 18, 14),
-      new THREE.MeshStandardMaterial({ map: texture, roughness: 0.45 })
+      new THREE.SphereGeometry(window.Blitz.CONFIG.ballVisualRadius, 22, 16),
+      new THREE.MeshStandardMaterial({
+        map: texture, roughness: 0.45,
+        emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.12,
+      })
     );
     ball.castShadow = true;
     const group = new THREE.Group();
     group.add(ball);
     const blob = new THREE.Mesh(
-      new THREE.CircleGeometry(0.5, 14),
-      new THREE.MeshBasicMaterial({ color: 0x0a2e12, transparent: true, opacity: 0.26 })
+      new THREE.CircleGeometry(0.68, 14),
+      new THREE.MeshBasicMaterial({ color: 0x0a2e12, transparent: true, opacity: 0.3 })
     );
     blob.rotation.x = -Math.PI / 2;
     group.add(blob);
+
+    // Readability aids, so the eye lands on the ball in any frame,
+    // live or staged: a soft white halo sprite around the ball
+    // (restrained — a glow, not a fireball; the orange Blaze glow
+    // below is a separate thing and stays Blaze-only) and a thin
+    // white ground ring under it. The active player's ring is gold
+    // and wider; this one is white and hugs the ball, so the two
+    // never read as the same marker.
+    const haloCanvas = document.createElement("canvas");
+    haloCanvas.width = 128;
+    haloCanvas.height = 128;
+    const hg = haloCanvas.getContext("2d");
+    const haloGrad = hg.createRadialGradient(64, 64, 4, 64, 64, 64);
+    haloGrad.addColorStop(0, "rgba(255,255,255,0.5)");
+    haloGrad.addColorStop(0.4, "rgba(255,255,255,0.16)");
+    haloGrad.addColorStop(1, "rgba(255,255,255,0)");
+    hg.fillStyle = haloGrad;
+    hg.fillRect(0, 0, 128, 128);
+    const ballHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(haloCanvas), transparent: true,
+        opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false,
+      })
+    );
+    ballHalo.scale.setScalar(2.6);
+    group.add(ballHalo);
+    const ballRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.8, 0.97, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, opacity: 0.9,
+        side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    ballRing.rotation.x = -Math.PI / 2;
+    ballRing.position.y = 0.045;
+    group.add(ballRing);
 
     // Trail: the Blaze Shot's fire path. A THREE.Line is one pixel
     // wide and vanishes on a bright pitch, so the visible body of the
@@ -408,7 +453,7 @@
     group.add(glowSprite);
 
     return {
-      group, ball, trail, embers, trailGlow, ribbon, glowSprite,
+      group, ball, ballHalo, ballRing, trail, embers, trailGlow, ribbon, glowSprite,
       trailPoints: [],
       trailFrozen: false, // a staged frame sets this: keep its points
       setTrail(on) {
@@ -421,8 +466,9 @@
       },
       update(dt, pos) {
         group.position.set(pos.x, 0, pos.z);
-        ball.position.y = window.Blitz.CONFIG.ballRadius + Math.max(0, pos.y || 0);
+        ball.position.y = window.Blitz.CONFIG.ballVisualRadius + Math.max(0, pos.y || 0);
         ball.rotation.z -= dt * 4;
+        ballHalo.position.y = ball.position.y;
         blob.position.y = 0.04;
         blob.scale.setScalar(Math.max(0.5, 1 - (pos.y || 0) * 0.08));
         if (trail.visible) {

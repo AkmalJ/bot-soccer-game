@@ -42,9 +42,10 @@
       state.mode = "cup";
       state.clock = 0;
       // Both teams lined up along the halfway line, spread the width
-      // of the pitch so the line reads across the whole frame, the
-      // ball on the centre spot — seen from low behind the home goal:
-      // the whole pitch, both goals, both teams in one frame.
+      // of the pitch so the line reads across the whole frame — seen
+      // from low behind the home goal: the whole pitch, both goals,
+      // both teams in one frame. The ball rests in the near
+      // foreground (see below), not on the centre spot.
       const homeLine = [[-3, -24], [-3, -15], [-3, -6], [-3, 3], [-3, 12], [-3, 21]];
       const awayLine = [[3, -21], [3, -12], [3, -3], [3, 6], [3, 15], [3, 24]];
       state.players.filter((p) => p.team.id === "home").forEach((p, i) => place(p, homeLine[i][0], homeLine[i][1], 0));
@@ -54,8 +55,18 @@
       const reno = state.keepers[1];
       reno.figure.group.position.set(C.goalLineX - 1.6, 0, 0);
       state.ball.holder = player(state, "raka");
-      state.ball.pos.x = 0;
-      state.ball.pos.z = -7;
+      // The centre spot projects behind the how-it-plays panel from
+      // this camera (measured: pixel 564,397, under the panel text),
+      // so a ball there cannot be seen at any size. It rests instead
+      // in the near foreground, in front of the home goal on open
+      // grass, where its ring and halo read at frame scale. The
+      // exact spot is measured, not eyeballed: it projects to pixel
+      // (583,593), the open slot between the starter cards' bottom
+      // edge and the near crossbar — a first placement at (-38,-10)
+      // left the cards hanging over the top of the ball, and a
+      // second at (-41,-13) slid it behind the player card.
+      state.ball.pos.x = -40;
+      state.ball.pos.z = -2;
       state.active = player(state, "raka");
       cam.setFixed({ x: -63, y: 11.5, z: 0 }, { x: 30, y: 0.5, z: 0 });
       state.infoLine = "THE BALL NEVER LEAVES THE ARENA — WALLS KEEP EVERY ATTACK ALIVE";
@@ -98,8 +109,11 @@
       place(player(state, "vane"), 35, 8, 190);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 3);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, -2);
-      state.ball.pos.x = 15.1;
-      state.ball.pos.z = -4;
+      // At his feet, but stepped half a pace to his right-front: dead
+      // ahead it hides between his boots from this camera; beside the
+      // front foot the whole ball reads.
+      state.ball.pos.x = 15.3;
+      state.ball.pos.z = -2.8;
       // The Ghost Dribble made visible: three afterimage clones of
       // Raka trail him along the line he has just run, fading with
       // distance — the skill reads in a still frame, not just in play.
@@ -258,7 +272,10 @@
       place(player(state, "vane"), -9, -13, 205);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 0);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, 0);
-      freeBall(state, 1.5, 1.5);
+      // The ball rests on the centre circle's edge beside Bima: at
+      // (1.5, 1.5) it projected behind the bracket panel (measured:
+      // pixel 586,389, inside the panel), where no ball can be seen.
+      freeBall(state, -9, -6);
       state.active = raka;
       cam.setFixed({ x: -30, y: 17, z: 30 }, { x: 10, y: 0, z: 0 });
       state.ticker.lines = ["FULL TIME — it ends 3-2 at the Arena. The Comets lift the Neon Cup!"];

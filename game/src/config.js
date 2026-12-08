@@ -25,7 +25,8 @@
     dribbleSpeed: 8.4, // carrying the ball is a touch slower
     keeperSpeed: 7.5,
     playerRadius: 0.9,
-    ballRadius: 0.42,
+    ballRadius: 0.42, // the physics radius: wall bounces clamp on it, play reads only this
+    ballVisualRadius: 0.58, // the drawn ball, ~40% wider so it reads in every frame; physics never reads it
 
     // Stamina: sprinting drains, standing and walking recover.
     staminaMax: 100,
