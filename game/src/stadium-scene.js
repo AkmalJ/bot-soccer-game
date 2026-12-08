@@ -27,6 +27,38 @@
         g.fillStyle = i % 2 ? "#2e9e4f" : "#35b558";
         g.fillRect(i * stripeW, 0, stripeW, h);
       }
+      // No real pitch is two flat greens: each mowing stripe gets its
+      // own slight tint shift, then a seeded speckle of light and dark
+      // flecks and a few worn patches go over the whole surface. The
+      // seed is fixed, so every load paints the same grass. The white
+      // lines are drawn after this, so they stay crisp on top.
+      const rnd = window.Blitz.makeRandom(20261208);
+      for (let i = 0; i < 12; i++) {
+        const lift = rnd.range(-7, 9);
+        g.fillStyle = lift >= 0
+          ? `rgba(255,255,220,${(lift / 255).toFixed(3)})`
+          : `rgba(6,40,14,${(-lift / 255).toFixed(3)})`;
+        g.fillRect(i * stripeW, 0, stripeW, h);
+      }
+      for (let i = 0; i < 5200; i++) {
+        const light = rnd.chance(0.5);
+        g.fillStyle = light
+          ? `rgba(230,255,215,${rnd.range(0.04, 0.11).toFixed(3)})`
+          : `rgba(8,45,16,${rnd.range(0.04, 0.12).toFixed(3)})`;
+        g.fillRect(rnd.next() * w, rnd.next() * h, rnd.range(1.5, 3.5), rnd.range(1.5, 3.5));
+      }
+      for (let i = 0; i < 14; i++) {
+        const x = rnd.next() * w;
+        const y = rnd.next() * h;
+        const r = rnd.range(18, 52);
+        const patch = g.createRadialGradient(x, y, 2, x, y, r);
+        patch.addColorStop(0, `rgba(112,96,52,${rnd.range(0.05, 0.12).toFixed(3)})`);
+        patch.addColorStop(1, "rgba(112,96,52,0)");
+        g.fillStyle = patch;
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+      }
       const sx = w / (C.pitchLength + 16);
       const sz = h / (C.pitchWidth + 16);
       const px = (x) => (x + (C.pitchLength + 16) / 2) * sx;
@@ -52,9 +84,10 @@
       g.fillStyle = base;
       g.fillRect(0, 0, w, h);
       const rnd = window.Blitz.makeRandom(base.length * 977 + w);
-      for (let i = 0; i < 2600; i++) {
+      for (let i = 0; i < 4200; i++) {
         g.fillStyle = fleck[Math.floor(rnd.next() * fleck.length)];
-        g.fillRect(rnd.next() * w, rnd.next() * h, 3, 3);
+        const s = rnd.range(2.5, 4.5);
+        g.fillRect(rnd.next() * w, rnd.next() * h, s, s);
       }
     });
   }

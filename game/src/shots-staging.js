@@ -77,18 +77,57 @@
       state.meter.meter.home = 80;
       place(raka, 14, -4, 0);
       raka.ghostUntil = 999; // mid Ghost Dribble, leaned into the run
-      place(player(state, "kian"), 19.5, -1.5, 200); // the beaten defender
-      place(player(state, "sora"), 26, 10, 10);
-      place(player(state, "milo"), 2, 6, 0);
+      // The frame is staged tight around the run: Kian lunging in
+      // close in front, Sora and Milo on runs ahead of the ball, Vera
+      // and Dario closing from the far side, Ozan at the far edge and
+      // Reno on his line — seven figures around the hero, not a lone
+      // carrier on an empty pitch.
+      place(player(state, "kian"), 17.8, -2.2, 205); // closing on the carrier
+      place(player(state, "sora"), 25, 7, 15);
+      place(player(state, "milo"), 23, -14, -5);
       place(player(state, "bima"), -24, -8, 0);
-      place(player(state, "vera"), 34, -12, 180);
-      place(player(state, "dario"), 8, -18, 180);
-      place(player(state, "ozan"), -18, 12, 180);
+      place(player(state, "vera"), 31, -9, 185);
+      place(player(state, "dario"), 33, 3, 190);
+      place(player(state, "ozan"), 37, -15, 200);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 3);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, -2);
       state.ball.pos.x = 15.1;
       state.ball.pos.z = -4;
-      cam.mode = "chase";
+      // The Ghost Dribble made visible: three afterimage clones of
+      // Raka trail him along the line he has just run, fading with
+      // distance — the skill reads in a still frame, not just in play.
+      const homeTeam = B.HOME_TEAM;
+      const rakaIndex = homeTeam.players.findIndex((entry) => entry.id === "raka");
+      // The clones shrink and fade as they fall behind: full-size
+      // ghosts between the camera and the carrier would loom larger
+      // than the hero himself and read as a rendering bug, while a
+      // tapering trail reads as speed.
+      const ghostSpots = [
+        { x: 12.2, z: -4.6, opacity: 0.28, scale: 0.88 },
+        { x: 10.8, z: -5.1, opacity: 0.18, scale: 0.8 },
+        { x: 9.6, z: -5.5, opacity: 0.1, scale: 0.72 },
+      ];
+      for (const spot of ghostSpots) {
+        const ghost = B.makePlayerFigure(homeTeam, raka.roster, homeTeam.skinTones[rakaIndex]);
+        ghost.group.traverse((node) => {
+          if (node.isMesh) {
+            node.material = node.material.clone();
+            node.material.transparent = true;
+            node.material.opacity = spot.opacity;
+            node.material.depthWrite = false;
+          }
+        });
+        ghost.group.scale.setScalar(spot.scale);
+        ghost.group.position.set(spot.x, 0, spot.z);
+        ghost.group.rotation.y = Math.atan2(Math.cos(raka.facing), Math.sin(raka.facing));
+        ghost.update(0.016, 8);
+        ghost.group.position.set(spot.x, ghost.group.position.y, spot.z);
+        hooks.scene.add(ghost.group);
+      }
+      // The camera sits on the turf behind the carrier — low, about
+      // seven metres back — so Raka fills the bottom-centre of the
+      // frame with the attack and the far goal opening up ahead.
+      cam.setFixed({ x: 6.8, y: 2.6, z: -2.6 }, { x: 27, y: 1, z: -4.2 });
       state.ticker.lines = ["Comets lead the semi-final — four passes down, one lights the Blaze"];
       state.infoLine = "PASS x4 = BLITZ METER 80/100 • STAMINA 62 • GHOST DRIBBLE LIVE";
     }
@@ -111,19 +150,57 @@
       state.ball.lastWallHitAt = state.clock - 0.7; // fresh off the wall
       hooks.ballView.setTrail(true);
       hooks.ballView.trailFrozen = true; // do not let the live trail eat the staged curve
-      hooks.ballView.trailPoints = [
-        { x: 49.5, y: 1.5, z: 1.5 }, { x: 45, y: 1.5, z: 0 }, { x: 41, y: 1.3, z: -4 },
-        { x: 38, y: 1.1, z: -12 }, { x: 36.5, y: 1.0, z: -22 }, { x: 36, y: 0.9, z: -31 },
-        { x: 31, y: 0.9, z: -28 }, { x: 26.5, y: 0.9, z: -25 },
-      ];
-      // The bounce mark glows on the north wall where the shot struck.
+      // The shot's whole path, sampled densely enough for the ribbon
+      // to draw it as one smooth band of fire: Raka's strike runs out
+      // to the north wall, strikes it at (36, -wallZ), and the Blaze
+      // curve — a quadratic arc bending in off the wall — swings wide
+      // around Vera and in at the far side of the goal.
+      const wallHit = { x: 36, y: 1.0, z: -31 };
+      const arcCtrl = { x: 52, y: 1.35, z: -14 };
+      const arcEnd = { x: 49.5, y: 1.45, z: 1.5 };
+      const shooter = { x: 26.5, y: 0.9, z: -25 };
+      const stagedTrail = [arcEnd];
+      for (let i = 1; i <= 12; i++) {
+        const t = 1 - i / 12;
+        const a = (1 - t) * (1 - t);
+        const b = 2 * (1 - t) * t;
+        const c = t * t;
+        stagedTrail.push({
+          x: a * wallHit.x + b * arcCtrl.x + c * arcEnd.x,
+          y: a * wallHit.y + b * arcCtrl.y + c * arcEnd.y,
+          z: a * wallHit.z + b * arcCtrl.z + c * arcEnd.z,
+        });
+      }
+      for (const t of [0.3, 0.55, 0.8, 1]) {
+        stagedTrail.push({
+          x: wallHit.x + (shooter.x - wallHit.x) * t,
+          y: wallHit.y + (shooter.y - wallHit.y) * t,
+          z: wallHit.z + (shooter.z - wallHit.z) * t,
+        });
+      }
+      hooks.ballView.trailPoints = stagedTrail;
+      // The bounce mark glows on the north wall where the shot struck,
+      // ringed by the burst of the impact.
       hooks.stadium.flashBounce(36, -C.wallZ);
       hooks.stadium.bounceMark.material.opacity = 0.95;
-      hooks.stadium.bounceMark.scale.setScalar(1.7);
-      // Reno, the Tempest keeper, is mid-dive and beaten.
+      hooks.stadium.bounceMark.scale.setScalar(1.25);
+      for (const [inner, outer, opacity] of [[1.15, 1.5, 0.75], [1.85, 2.1, 0.4]]) {
+        const burst = new THREE.Mesh(
+          new THREE.RingGeometry(inner, outer, 36),
+          new THREE.MeshBasicMaterial({
+            color: 0xffcf4d, transparent: true, opacity,
+            blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
+          })
+        );
+        burst.position.set(36, 1.0, -C.wallZ + 0.35);
+        hooks.scene.add(burst);
+      }
+      // Reno, the Tempest keeper, is mid-dive and beaten — hung in the
+      // air on the ball's side of the goal, close enough to the new
+      // camera that the dive reads as a dive, not a fall.
       const reno = state.keepers[1];
-      reno.pos.x = C.goalLineX - 1.6;
-      reno.pos.z = -3.5;
+      reno.pos.x = C.goalLineX - 1.4;
+      reno.pos.z = -1;
       reno.dive = 1;
       reno.diveDir = 1;
       reno.figure.group.position.set(reno.pos.x, 0, reno.pos.z);
@@ -131,14 +208,18 @@
       const bara = state.keepers[0];
       bara.figure.group.position.set(bara.pos.x, 0, bara.pos.z);
       place(player(state, "ozan"), 40, 6, 160);
-      place(player(state, "vera"), 24, -8, 180);
+      place(player(state, "vera"), 45, -18, 200); // under the arc: the curve bends around her
       place(player(state, "sora"), 27, 14, 0);
       place(player(state, "milo"), 12, 2, 0);
       place(player(state, "bima"), -20, -6, 0);
       place(player(state, "kian"), 18, -16, 180);
       place(player(state, "dario"), 4, 16, 180);
       state.active = raka;
-      cam.setFixed({ x: 10, y: 11, z: 18 }, { x: 45, y: 0, z: -6 });
+      // High enough to look down on the arc's plan shape — a low
+      // camera along the shot's axis flattens the bend into a straight
+      // line — with the shooter at the near edge, the wall mark upper
+      // left, and the goal with Reno mid-dive at the far side.
+      cam.setFixed({ x: 24, y: 12, z: 10 }, { x: 40, y: 0, z: -14 });
       state.ticker.lines = ["GOAL! RAKA scores off the WALL — a ricochet goal! 3-1"];
       state.infoLine = "RICOCHET GOAL: WALL BOUNCE + 35° CURVE • COMBO SPENT • POWER 92";
     }
