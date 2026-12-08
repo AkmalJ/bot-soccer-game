@@ -293,10 +293,21 @@
     );
     scene.add(sky);
 
-    const hemi = new THREE.HemisphereLight(0xffd9a8, 0x2a3648, 0.7);
+    // v10 shadow pass: the hemisphere fill lifts a touch (0.7 -> 0.85)
+    // so shadow cores read lighter while the lit frame keeps the v5
+    // grade — shadowed ground takes proportionally more of its light
+    // from this fill than sunlit ground does.
+    const hemi = new THREE.HemisphereLight(0xffd9a8, 0x2a3648, 0.85);
     scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xffa245, 1.55);
-    sun.position.set(-120, 70, -80);
+    // Same warm colour and the same azimuth as the v3-v9 sun, but the
+    // elevation roughly doubles (y 70 -> 150 over the same horizontal
+    // offset): the old raking light dragged a dark streak ~2x body
+    // height out of every player across the foreground grass, and the
+    // streaks smeared together in the focal area. Shadows now land at
+    // ~1x body height, mostly beside and behind the figures, while the
+    // light still reads late-afternoon.
+    sun.position.set(-120, 150, -80);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -75;

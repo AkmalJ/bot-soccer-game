@@ -163,6 +163,11 @@
         const ghost = B.makePlayerFigure(homeTeam, raka.roster, homeTeam.skinTones[rakaIndex]);
         ghost.group.traverse((node) => {
           if (node.isMesh) {
+            // A translucent afterimage must not throw a solid shadow:
+            // the figure builder sets castShadow on every mesh, and
+            // three full streaks under see-through ghosts read as dirt
+            // on the pitch (v10 shadow pass).
+            node.castShadow = false;
             node.material = node.material.clone();
             node.material.transparent = true;
             node.material.opacity = spot.opacity;
