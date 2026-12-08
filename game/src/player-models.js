@@ -1,10 +1,11 @@
 // player-models.js — the footballers: low-poly humanoids with real
-// proportions (head about a sixth of the height), built from smooth
-// primitives — sphere heads with a face and one of six hair styles
-// per player, tapered glossy jersey torsos with a chest band, a
-// front number and the player's NAME over the big number on the
-// back, articulated arms and legs that swing through a run cycle,
-// striped shorts, socks and two-tone accent boots — lit and shaded
+// proportions (long legs, a shorter torso, head about a seventh of
+// the height), built from smooth primitives — sphere heads with a
+// jaw, a nose, a face and one of six hair styles per player,
+// tapered glossy jersey torsos with a chest band, a front number
+// and the player's NAME over the big number on the back, two-segment
+// arms with elbows and hands, legs that swing through a run cycle,
+// striped shorts, socks and shaped two-tone boots — lit and shaded
 // like the rest of the scene, with a soft blob shadow under the
 // real cast shadow, a gold marker over the captain and a dive pose
 // for the keepers, who wear a vivid yellow kit and pale gloves so
@@ -113,22 +114,22 @@
     // where the old flat box read as a crate. The jersey carries a
     // trim hem and collar, and the player's number on the back.
     const pelvis = add(new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.30, 0.22, 14), shortsMat));
-    pelvis.position.y = 1.14;
-    const torso = add(new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.285, 0.72, 16), kit));
-    torso.position.y = 1.61;
+    pelvis.position.y = 1.28;
+    const torso = add(new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.285, 0.66, 16), kit));
+    torso.position.y = 1.72;
     const hem = add(new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.295, 0.07, 16), trim));
-    hem.position.y = 1.29;
+    hem.position.y = 1.43;
     const shoulders = add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), kit));
     shoulders.scale.set(2.08, 0.62, 0.95);
-    shoulders.position.y = 1.97;
+    shoulders.position.y = 2.05;
     const collar = add(new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.14, 0.06, 12), trim));
-    collar.position.y = 1.99;
+    collar.position.y = 2.07;
     // A V-neck in trim under the collar ring: two thin angled bars
     // meeting at the sternum, so the front of the neck reads as a
     // football shirt's V and not a plain crew ring.
     for (const side of [-1, 1]) {
       const vBar = add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.028, 0.02), trim));
-      vBar.position.set(0.052 * side, 1.925, 0.222);
+      vBar.position.set(0.052 * side, 2.005, 0.224);
       vBar.rotation.set(-0.22, 0.28 * side, -0.58 * side);
     }
     // NAME over NUMBER on the back, on a curved patch that hugs
@@ -138,19 +139,19 @@
     // angles. The segment is centred on the back (theta = pi in
     // cylinder space) and wide enough to carry the name band.
     const backPatch = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.255, 0.286, 0.44, 14, 1, true, Math.PI - 0.85, 1.7),
+      new THREE.CylinderGeometry(0.261, 0.291, 0.40, 14, 1, true, Math.PI - 0.85, 1.7),
       new THREE.MeshStandardMaterial({
         map: backTexture(rosterEntry.name, rosterEntry.number || 0),
         transparent: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1,
       })
     );
-    backPatch.position.y = 1.60;
+    backPatch.position.y = 1.64;
     group.add(backPatch);
     // The front of the kit carries its own design: a trim chest band
     // across the upper torso and a smaller number below it, so a
     // player running at the camera reads as a footballer, not a doll.
-    const chestBand = add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2565, 0.13, 16), trim));
-    chestBand.position.y = 1.83;
+    const chestBand = add(new THREE.Mesh(new THREE.CylinderGeometry(0.249, 0.258, 0.13, 16), trim));
+    chestBand.position.y = 1.91;
     const frontNumber = new THREE.Mesh(
       new THREE.PlaneGeometry(0.17, 0.17),
       new THREE.MeshStandardMaterial({
@@ -158,37 +159,47 @@
         transparent: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1,
       })
     );
-    frontNumber.position.set(0, 1.52, 0.272);
+    frontNumber.position.set(0, 1.62, 0.274);
     group.add(frontNumber);
 
     // Neck and head: a sphere skull, slightly oval, with the hair
     // style this player's hash deals him — a plain cap, a mohawk, a
     // bun, or a flat top.
     const neck = add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.1, 10), skin));
-    neck.position.y = 2.06;
+    neck.position.y = 2.12;
     const headGroup = new THREE.Group();
-    headGroup.position.y = 2.10;
+    headGroup.position.y = 2.18;
     group.add(headGroup);
-    const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.195, 18, 14), skin), headGroup);
+    const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 14), skin), headGroup);
     head.scale.set(0.92, 1.05, 0.98);
-    head.position.y = 0.16;
+    head.position.y = 0.15;
+    // A jaw under the skull: a smaller, lower ellipsoid that gives
+    // the head a chin and a tapered lower face, so the head reads
+    // as a head and not a ball on a neck. A small nose bump breaks
+    // the face's smooth profile the same way.
+    const jaw = add(new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 10), skin), headGroup);
+    jaw.scale.set(0.80, 0.72, 0.85);
+    jaw.position.set(0, 0.062, 0.018);
+    const nose = add(new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), skin), headGroup);
+    nose.scale.set(0.9, 1.15, 0.75);
+    nose.position.set(0, 0.138, 0.158);
     // The face: two dark oval eyes, angled brows and a small mouth
     // line on the front of the skull (+z). Tiny parts, but they are
     // what stops the head reading as a faceless doll in the frames
     // where a player faces the camera.
     const faceMat = new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.35 });
     for (const side of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 8), faceMat);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), faceMat);
       eye.scale.set(0.85, 1.5, 0.5);
-      eye.position.set(0.068 * side, 0.20, 0.170);
+      eye.position.set(0.058 * side, 0.185, 0.146);
       headGroup.add(eye);
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.013, 0.012), faceMat);
-      brow.position.set(0.07 * side, 0.262, 0.163);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.011), faceMat);
+      brow.position.set(0.06 * side, 0.243, 0.139);
       brow.rotation.z = -0.18 * side;
       headGroup.add(brow);
     }
-    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.01, 0.01), faceMat);
-    mouth.position.set(0, 0.085, 0.175);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.01), faceMat);
+    mouth.position.set(0, 0.072, 0.148);
     headGroup.add(mouth);
 
     // Hair: every style keeps a base cap so no scalp shows through,
@@ -198,31 +209,31 @@
     const style = hairStyle;
     const capTheta = [0.55, 0.38, 0.5, 0.45, 0.34, 0.42][style] * Math.PI;
     const cap = add(new THREE.Mesh(
-      new THREE.SphereGeometry(0.203, 18, 10, 0, Math.PI * 2, 0, capTheta), hairMat), headGroup);
+      new THREE.SphereGeometry(0.178, 18, 10, 0, Math.PI * 2, 0, capTheta), hairMat), headGroup);
     cap.scale.set(0.94, 1.06, 1.0);
-    cap.position.y = 0.175;
+    cap.position.y = 0.163;
     if (style === 0) {
       // Swept fringe: a flattened wedge tipped forward over the brow.
-      const fringe = add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.16), hairMat), headGroup);
-      fringe.position.set(0, 0.315, 0.10);
+      const fringe = add(new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.055, 0.14), hairMat), headGroup);
+      fringe.position.set(0, 0.29, 0.088);
       fringe.rotation.x = 0.5;
     } else if (style === 1) {
       // Anime spikes: a crown of tapered cones, tilted outward.
       const spikes = [
-        [0, 0.42, 0.0, 0, 0], [0.09, 0.385, 0.05, 0.35, -0.3], [-0.09, 0.385, 0.05, 0.35, 0.3],
-        [0.07, 0.39, -0.08, -0.3, -0.25], [-0.07, 0.39, -0.08, -0.3, 0.25], [0, 0.40, 0.11, 0.55, 0],
+        [0, 0.375, 0.0, 0, 0], [0.078, 0.362, 0.043, 0.35, -0.3], [-0.078, 0.362, 0.043, 0.35, 0.3],
+        [0.06, 0.368, -0.069, -0.3, -0.25], [-0.06, 0.368, -0.069, -0.3, 0.25], [0, 0.378, 0.095, 0.55, 0],
       ];
       for (const [sx, sy, sz, rx, rz] of spikes) {
-        const spike = add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.17, 6), hairMat), headGroup);
+        const spike = add(new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.15, 6), hairMat), headGroup);
         spike.position.set(sx, sy, sz);
         spike.rotation.set(rx, 0, rz);
       }
     } else if (style === 2) {
-      const hawk = add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.32), hairMat), headGroup);
-      hawk.position.set(0, 0.39, -0.01);
+      const hawk = add(new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.115, 0.28), hairMat), headGroup);
+      hawk.position.set(0, 0.362, -0.008);
     } else if (style === 3) {
-      const flat = add(new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.2, 0.07, 14), hairMat), headGroup);
-      flat.position.y = 0.35;
+      const flat = add(new THREE.Mesh(new THREE.CylinderGeometry(0.158, 0.172, 0.062, 14), hairMat), headGroup);
+      flat.position.y = 0.322;
     } else if (style === 4) {
       // Buzz cut: nothing on top of the cap — the cap itself is
       // pulled tight and flat, so the head reads shaved.
@@ -231,11 +242,11 @@
       // Curly top: a cluster of small spheres over the cap, so the
       // silhouette breaks up into curls instead of one smooth dome.
       const curls = [
-        [0, 0.36, 0.02], [0.08, 0.335, 0.07], [-0.08, 0.335, 0.07],
-        [0.07, 0.345, -0.06], [-0.07, 0.345, -0.06], [0, 0.35, 0.11], [0, 0.345, -0.11],
+        [0, 0.332, 0.018], [0.07, 0.312, 0.06], [-0.07, 0.312, 0.06],
+        [0.062, 0.322, -0.053], [-0.062, 0.322, -0.053], [0, 0.328, 0.097], [0, 0.322, -0.097],
       ];
       for (const [cx, cy, cz] of curls) {
-        const curl = add(new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), hairMat), headGroup);
+        const curl = add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), hairMat), headGroup);
         curl.position.set(cx, cy, cz);
       }
     }
@@ -247,29 +258,31 @@
       // A ball at the hip pivot, so the leg never opens a gap
       // against the pelvis when it swings.
       const hip = add(new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), shortsMat), leg);
-      const shorts = add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.3, 12), shortsMat), leg);
-      shorts.position.y = -0.15;
+      const shorts = add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.34, 12), shortsMat), leg);
+      shorts.position.y = -0.17;
       const shortsHem = add(new THREE.Mesh(new THREE.CylinderGeometry(0.137, 0.134, 0.05, 12), trim), leg);
-      shortsHem.position.y = -0.275;
+      shortsHem.position.y = -0.315;
       // A trim stripe down the outside of the shorts.
-      const stripe = add(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.075), trim), leg);
-      stripe.position.set(0.138 * side, -0.15, 0);
-      const thigh = add(new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.088, 0.26, 12), skin), leg);
-      thigh.position.y = -0.43;
-      const sock = add(new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, 0.36, 12), kit), leg);
-      sock.position.y = -0.74;
-      const band = add(new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.075, 12), trim), leg);
-      band.position.y = -0.60;
-      // Two-tone boots: a dark body with the toe cap and heel in
-      // the team's trim colour, so the accent shows at both ends
-      // of the boot as it swings through the run cycle.
-      const boot = add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.4), bootMat), leg);
-      boot.position.set(0, -0.97, 0.07);
-      const toe = add(new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.10, 0.11), trim), leg);
-      toe.position.set(0, -0.975, 0.235);
-      const heel = add(new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.10, 0.09), trim), leg);
-      heel.position.set(0, -0.975, -0.115);
-      leg.position.set(0.17 * side, 1.03, 0);
+      const stripe = add(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.27, 0.075), trim), leg);
+      stripe.position.set(0.138 * side, -0.17, 0);
+      const thigh = add(new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.085, 0.30, 12), skin), leg);
+      thigh.position.y = -0.49;
+      const sock = add(new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.076, 0.41, 12), kit), leg);
+      sock.position.y = -0.845;
+      const band = add(new THREE.Mesh(new THREE.CylinderGeometry(0.093, 0.093, 0.075, 12), trim), leg);
+      band.position.y = -0.685;
+      // Shaped two-tone boots: a dark ankle block behind, a sloped
+      // trim toe box running down to the ground in front and a trim
+      // heel strip — the boot has a profile (ankle, slope, toe)
+      // instead of one flat slab, and the accent sits at both ends.
+      const ankle = add(new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.13, 0.21), bootMat), leg);
+      ankle.position.set(0, -1.095, -0.005);
+      const toe = add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.22), trim), leg);
+      toe.position.set(0, -1.112, 0.105);
+      toe.rotation.x = 0.12;
+      const heel = add(new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.075, 0.05), trim), leg);
+      heel.position.set(0, -1.128, -0.112);
+      leg.position.set(0.17 * side, 1.17, 0);
       group.add(leg);
       return leg;
     };
@@ -281,18 +294,30 @@
       // arm leaves the shoulder mass, and a trim cuff where the
       // jersey sleeve ends.
       const shoulderBall = add(new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), kit), arm);
-      const upper = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.2, 4, 10), kit), arm);
-      upper.position.y = -0.16;
-      const cuff = add(new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.094, 0.095, 12), trim), arm);
-      cuff.position.y = -0.30;
-      const fore = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.2, 4, 10), skin), arm);
-      fore.position.y = -0.44;
-      // The keeper's hands are pale gloves, half again bigger than
-      // a bare hand, so his dive reads as a save attempt at distance.
+      const upper = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.16, 4, 10), kit), arm);
+      upper.position.y = -0.15;
+      const cuff = add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.092, 0.095, 12), trim), arm);
+      cuff.position.y = -0.265;
+      // The forearm hangs off its own elbow pivot with a slight
+      // natural forward bend at rest, so the arm reads as two
+      // segments with a joint instead of one straight capsule. The
+      // pose system still drives the whole arm from the shoulder
+      // (update/celebrate/dive set this group's rotation only);
+      // the elbow keeps its rest angle and rides along.
+      const elbow = new THREE.Group();
+      elbow.position.y = -0.30;
+      elbow.rotation.x = -0.16;
+      arm.add(elbow);
+      const fore = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.14, 4, 10), skin), elbow);
+      fore.position.y = -0.13;
+      // A real hand at the end of the forearm — a squashed sphere,
+      // longer than wide. The keeper's hands are pale gloves, half
+      // again bigger, so his dive reads as a save attempt at distance.
       const hand = add(new THREE.Mesh(
-        new THREE.SphereGeometry(isKeeper ? 0.105 : 0.07, 10, 8), isKeeper ? gloveMat : skin), arm);
-      hand.position.y = -0.61;
-      arm.position.set(0.335 * side, 1.95, 0);
+        new THREE.SphereGeometry(isKeeper ? 0.105 : 0.068, 10, 8), isKeeper ? gloveMat : skin), elbow);
+      hand.scale.set(0.85, 1.2, 0.95);
+      hand.position.y = isKeeper ? -0.33 : -0.315;
+      arm.position.set(0.335 * side, 2.03, 0);
       arm.rotation.z = -0.10 * side;
       group.add(arm);
       return arm;
@@ -320,7 +345,7 @@
       new THREE.MeshBasicMaterial({ color: 0xffd23e })
     );
     tri.rotation.x = Math.PI;
-    tri.position.y = 2.98;
+    tri.position.y = 3.02;
     marker.add(tri);
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 1.18, 28),
