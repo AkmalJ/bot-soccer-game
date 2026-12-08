@@ -143,77 +143,31 @@
       pose(player(state, "ozan"), 6, 4.9);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 3);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, -2);
-      // This frame only: no shadows under the players at all. A
-      // dozen bodies at lunge distance overlapped each other's
-      // directional shadows into dark patches smeared across the
-      // bright foreground grass (v12 dropped the cast shadow), and
-      // the blob discs that stayed behind still read as player
-      // shadows to the owner's eye — so the siege frame now drops
-      // BOTH: castShadow off on every mesh and each figure's blob
-      // disc hidden. The figures ground through their stride
-      // contacts and the carrier's gold ring instead. The ball
-      // keeps its own blob, halo and white ring untouched — its
-      // findability is a separate, settled requirement. Live play
-      // and the other three frames keep the v10 sun and their blob
-      // discs exactly as they were.
-      for (const p of state.players) {
-        p.figure.group.traverse((node) => { if (node.isMesh) node.castShadow = false; });
-        p.figure.blob.visible = false;
-      }
-      for (const k of state.keepers) {
-        k.figure.group.traverse((node) => { if (node.isMesh) node.castShadow = false; });
-        k.figure.blob.visible = false;
-      }
+      // Shadows in this frame are the standard v10 behaviour —
+      // the short, soft cast shadows and each figure's blob disc,
+      // exactly as in the other three frames. (v12/v13 turned them
+      // off here chasing a "shadow" complaint that turned out to
+      // be the Ghost clone below, not the ground shadows; v14
+      // restores them and removes the clone instead.)
       // At his feet, but stepped half a pace to his right-front: dead
       // ahead it hides between his boots from this camera; beside the
       // front foot the whole ball reads.
       state.ball.pos.x = 15.3;
       state.ball.pos.z = -2.8;
-      // The Ghost Dribble made visible: ONE afterimage clone of
-      // Raka trails him on the line he dribbled in on — he carried
-      // the ball into this trap at pace. A single ghost this time:
-      // the ring is the subject of the frame, and a three-clone
-      // trail would clutter the space Serkan is closing through.
-      const homeTeam = B.HOME_TEAM;
-      const rakaIndex = homeTeam.players.findIndex((entry) => entry.id === "raka");
-      const ghostSpots = [
-        { x: 12.2, z: -4.55, opacity: 0.22, scale: 0.85, phase: 2.6 },
-      ];
-      for (const spot of ghostSpots) {
-        const ghost = B.makePlayerFigure(homeTeam, raka.roster, homeTeam.skinTones[rakaIndex]);
-        // The ghost carries a blob disc too; this frame shows no
-        // player shadows at all, so its disc stays hidden as well.
-        ghost.blob.visible = false;
-        ghost.group.traverse((node) => {
-          if (node.isMesh) {
-            // A translucent afterimage must not throw a solid shadow:
-            // the figure builder sets castShadow on every mesh, and
-            // three full streaks under see-through ghosts read as dirt
-            // on the pitch (v10 shadow pass).
-            node.castShadow = false;
-            node.material = node.material.clone();
-            node.material.transparent = true;
-            node.material.opacity = spot.opacity;
-            node.material.depthWrite = false;
-          }
-        });
-        ghost.group.scale.setScalar(spot.scale);
-        ghost.group.position.set(spot.x, 0, spot.z);
-        ghost.group.rotation.y = Math.atan2(Math.cos(raka.facing), Math.sin(raka.facing));
-        // Pin the stride instant (update advances runPhase by the
-        // step it is given): a ghost caught with its legs together
-        // reads as a standing copy, not as speed.
-        ghost.runPhase = spot.phase - 0.016 * (4 + 8 * 1.6);
-        ghost.update(0.016, 8);
-        ghost.group.position.set(spot.x, ghost.group.position.y, spot.z);
-        hooks.scene.add(ghost.group);
-      }
+      // No Ghost Dribble clone is staged in this frame (v14): the
+      // translucent afterimage figure standing on the pitch read
+      // to the owner as a "shadow" of a player — it was the thing
+      // he flagged in every version since v9, through four rounds
+      // of ground-shadow fixes that were never the target. The
+      // Ghost Dribble skill itself is untouched in live play;
+      // only this frame's staging drops the clone, and the strip
+      // below no longer claims it.
       // The camera sits on the turf behind the carrier — low, about
       // seven metres back — so Raka fills the bottom-centre of the
       // frame with the attack and the far goal opening up ahead.
       cam.setFixed({ x: 6.8, y: 2.6, z: -2.6 }, { x: 27, y: 1, z: -4.2 });
       state.ticker.lines = ["Comets lead the semi-final — four passes down, one lights the Blaze"];
-      state.infoLine = "PASS x4 = BLITZ METER 80/100 • STAMINA 62 • GHOST DRIBBLE LIVE";
+      state.infoLine = "PASS x4 = BLITZ METER 80/100 • STAMINA 62 • FOUR MEN ON HIM — NO LANE OUT";
     }
 
     if (shot === "goal") {
