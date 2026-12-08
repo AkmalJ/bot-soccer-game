@@ -221,17 +221,20 @@
       // The trail restaged onto the free-kick arc: a cubic sweep
       // whose tail leaves Raka's boot on the direct line — which
       // only grazes the jumping end man — then bends sideways
-      // around him (at the wall's plane the path runs ~2.9 m wide
-      // of the straight boot-to-net line, past his raised arms)
-      // and hooks back in to the far corner. Head-first, as the
+      // around him and hooks back in to the far corner. Measured
+      // in-page (v15): across the wall band the path runs 4.9 m
+      // wide of the straight boot-to-net line (6.0 m at its
+      // widest), passing 1.6 m clear of the nearest wall man —
+      // the v12 arc's 3.1 m read too gentle from this camera, so
+      // the control points push wider here. Head-first, as the
       // live trail stores it: index 0 is the ball. Forty-one
-      // samples keep the bend smooth, and this frame's ribbon runs
-      // slim (0.6 of the live profile): at the v11 width the band
-      // swallowed the curve it was meant to draw.
+      // samples keep the bend smooth, and this frame's ribbons
+      // run slim (0.6 of the live profile): at the v11 width the
+      // band swallowed the curve it was meant to draw.
       hooks.ballView.trailWidthScale = 0.6;
       const boot = { x: 26.4, y: 0.9, z: -9.5 };
-      const ctrl1 = { x: 33.5, y: 1.9, z: 1.5 };
-      const ctrl2 = { x: 40, y: 3.2, z: 7.5 };
+      const ctrl1 = { x: 33.5, y: 2.0, z: 4.2 };
+      const ctrl2 = { x: 40, y: 3.3, z: 10.2 };
       const ballHead = { x: 47.8, y: 2.56, z: 5.0 };
       const stagedTrail = [];
       for (let i = 0; i <= 40; i++) {

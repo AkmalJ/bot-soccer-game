@@ -25,7 +25,7 @@
       { id: "jalu", name: "JALU", role: "DM", number: 6, spot: { x: -19, z: 13 }, skill: "pivotPing", pace: 9.0, shot: 74, pass: 91 },
       { id: "tara", name: "TARA", role: "WB", number: 2, spot: { x: -14, z: -21 }, skill: "railRunner", pace: 10.9, shot: 79, pass: 86 },
     ],
-    keeper: { id: "bara", name: "BARA", role: "GK", number: 1 },
+    keeper: { id: "bara", name: "BARA", role: "GK", number: 1, skinTone: 0xb57a45 },
   };
 
   const AWAY_TEAM = {
@@ -43,7 +43,7 @@
       { id: "serkan", name: "SERKAN", role: "DM", number: 6, spot: { x: -19, z: -13 }, skill: "darkPivot", pace: 9.1, shot: 75, pass: 90 },
       { id: "vane", name: "VANE", role: "WB", number: 3, spot: { x: -14, z: 21 }, skill: "glassWing", pace: 11.0, shot: 80, pass: 85 },
     ],
-    keeper: { id: "reno", name: "RENO", role: "GK", number: 1 },
+    keeper: { id: "reno", name: "RENO", role: "GK", number: 1, skinTone: 0x96683c },
   };
 
   window.Blitz = window.Blitz || {};

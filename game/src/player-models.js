@@ -1,13 +1,16 @@
 // player-models.js — the footballers: low-poly humanoids with real
 // proportions (head about a sixth of the height), built from smooth
-// primitives — sphere heads with a face and a spiky hair style per
-// player, tapered glossy jersey torsos with a chest band, a front
-// number and the big number on the back, articulated arms and legs
-// that swing through a run cycle, striped shorts, socks and accent
-// boots — lit and shaded like the rest of the scene, with a soft
-// blob shadow under the real cast shadow, a gold marker over the
-// captain and a dive pose for the keepers, who wear a vivid yellow
-// kit and pale gloves so they read as keepers at a glance.
+// primitives — sphere heads with a face and one of six hair styles
+// per player, tapered glossy jersey torsos with a chest band, a
+// front number and the player's NAME over the big number on the
+// back, articulated arms and legs that swing through a run cycle,
+// striped shorts, socks and two-tone accent boots — lit and shaded
+// like the rest of the scene, with a soft blob shadow under the
+// real cast shadow, a gold marker over the captain and a dive pose
+// for the keepers, who wear a vivid yellow kit and pale gloves so
+// they read as keepers at a glance. The ball's Blaze trail is two
+// ribbons deep — a bright core inside a soft additive glow — with
+// embers in three sizes falling off along the path.
 (function () {
   "use strict";
 
@@ -38,6 +41,36 @@
     return texture;
   }
 
+  // The back of the shirt: the player's NAME in a spaced capitals
+  // band over the big number, on one 256x128 canvas. The chase
+  // camera lives behind the players, so this is the texture that
+  // carries a player's identity in most frames — it is drawn
+  // letter by letter with manual spacing (canvas letterSpacing is
+  // not portable), sized so the longest name on either roster
+  // (SERKAN, six letters) still fits the band.
+  function backTexture(name, number) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 128;
+    const g = canvas.getContext("2d");
+    g.clearRect(0, 0, 256, 128);
+    g.fillStyle = "#ffffff";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const label = String(name || "").toUpperCase();
+    g.font = "900 38px Arial, sans-serif";
+    const step = 30;
+    const total = label.length ? (label.length - 1) * step : 0;
+    for (let i = 0; i < label.length; i++) {
+      g.fillText(label[i], 128 - total / 2 + i * step, 40);
+    }
+    g.font = "900 88px Arial, sans-serif";
+    g.fillText(String(number), 128, 96);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.encoding = THREE.sRGBEncoding;
+    return texture;
+  }
+
   function makePlayerFigure(team, rosterEntry, skinTone) {
     const group = new THREE.Group();
     const hash = idHash(rosterEntry.id || rosterEntry.name || "x");
@@ -55,11 +88,19 @@
     const skin = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.6 });
     const shortsMat = new THREE.MeshStandardMaterial({ color: 0x232733, roughness: 0.9 });
     const bootMat = new THREE.MeshStandardMaterial({
-      color: isKeeper ? 0x171a21 : team.kitTrim, roughness: 0.5,
+      color: isKeeper ? 0x171a21 : 0x23242c, roughness: 0.5,
     });
-    const gloveMat = new THREE.MeshStandardMaterial({ color: 0xf7f3e6, roughness: 0.7 });
+    const gloveMat = new THREE.MeshStandardMaterial({ color: 0xfdfaf2, roughness: 0.7 });
+    // Hair style and colour are dealt from the id hash mixed with
+    // the shirt number (unique per team), which decorrelates the
+    // two draws: the pairing was probe-verified so that no two
+    // teammates — keeper included — share the same head.
+    const hairStyle = (hash * 3 + (rosterEntry.number || 0)) % 6;
+    const hairColour = HAIR_COLOURS[
+      (Math.floor(hash / 7) + (rosterEntry.number || 0) * 5) % HAIR_COLOURS.length
+    ];
     const hairMat = new THREE.MeshStandardMaterial({
-      color: HAIR_COLOURS[hash % HAIR_COLOURS.length], roughness: 0.5,
+      color: hairColour, roughness: 0.5,
     });
 
     const add = (mesh, parent) => {
@@ -82,21 +123,34 @@
     shoulders.position.y = 1.97;
     const collar = add(new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.14, 0.06, 12), trim));
     collar.position.y = 1.99;
-    const number = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.32, 0.32),
+    // A V-neck in trim under the collar ring: two thin angled bars
+    // meeting at the sternum, so the front of the neck reads as a
+    // football shirt's V and not a plain crew ring.
+    for (const side of [-1, 1]) {
+      const vBar = add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.028, 0.02), trim));
+      vBar.position.set(0.052 * side, 1.925, 0.222);
+      vBar.rotation.set(-0.22, 0.28 * side, -0.58 * side);
+    }
+    // NAME over NUMBER on the back, on a curved patch that hugs
+    // the torso's taper (radii a centimetre proud of the shirt's
+    // own at the same heights) instead of the old flat card — a
+    // flat plane's corners hovered off the curved back at glancing
+    // angles. The segment is centred on the back (theta = pi in
+    // cylinder space) and wide enough to carry the name band.
+    const backPatch = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.255, 0.286, 0.44, 14, 1, true, Math.PI - 0.85, 1.7),
       new THREE.MeshStandardMaterial({
-        map: numberTexture(rosterEntry.number || 0),
+        map: backTexture(rosterEntry.name, rosterEntry.number || 0),
         transparent: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1,
       })
     );
-    number.position.set(0, 1.66, -0.272);
-    number.rotation.y = Math.PI;
-    group.add(number);
+    backPatch.position.y = 1.60;
+    group.add(backPatch);
     // The front of the kit carries its own design: a trim chest band
     // across the upper torso and a smaller number below it, so a
     // player running at the camera reads as a footballer, not a doll.
-    const chestBand = add(new THREE.Mesh(new THREE.CylinderGeometry(0.253, 0.26, 0.16, 16), trim));
-    chestBand.position.y = 1.80;
+    const chestBand = add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2565, 0.13, 16), trim));
+    chestBand.position.y = 1.83;
     const frontNumber = new THREE.Mesh(
       new THREE.PlaneGeometry(0.17, 0.17),
       new THREE.MeshStandardMaterial({
@@ -138,10 +192,11 @@
     headGroup.add(mouth);
 
     // Hair: every style keeps a base cap so no scalp shows through,
-    // then the silhouette does the work — spiky cones, a swept
-    // fringe, a mohawk ridge or a flat top, dealt by the same hash.
-    const style = hash % 4;
-    const capTheta = [0.55, 0.38, 0.5, 0.45][style] * Math.PI;
+    // then the silhouette does the work — a swept fringe, spiky
+    // cones, a mohawk ridge, a flat top, a tight buzz or a curly
+    // top, dealt per player (see the hairStyle draw above).
+    const style = hairStyle;
+    const capTheta = [0.55, 0.38, 0.5, 0.45, 0.34, 0.42][style] * Math.PI;
     const cap = add(new THREE.Mesh(
       new THREE.SphereGeometry(0.203, 18, 10, 0, Math.PI * 2, 0, capTheta), hairMat), headGroup);
     cap.scale.set(0.94, 1.06, 1.0);
@@ -165,9 +220,24 @@
     } else if (style === 2) {
       const hawk = add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.32), hairMat), headGroup);
       hawk.position.set(0, 0.39, -0.01);
-    } else {
+    } else if (style === 3) {
       const flat = add(new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.2, 0.07, 14), hairMat), headGroup);
       flat.position.y = 0.35;
+    } else if (style === 4) {
+      // Buzz cut: nothing on top of the cap — the cap itself is
+      // pulled tight and flat, so the head reads shaved.
+      cap.scale.set(0.90, 0.97, 0.95);
+    } else {
+      // Curly top: a cluster of small spheres over the cap, so the
+      // silhouette breaks up into curls instead of one smooth dome.
+      const curls = [
+        [0, 0.36, 0.02], [0.08, 0.335, 0.07], [-0.08, 0.335, 0.07],
+        [0.07, 0.345, -0.06], [-0.07, 0.345, -0.06], [0, 0.35, 0.11], [0, 0.345, -0.11],
+      ];
+      for (const [cx, cy, cz] of curls) {
+        const curl = add(new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), hairMat), headGroup);
+        curl.position.set(cx, cy, cz);
+      }
     }
 
     // Legs pivot at the hip: shorts over the thigh, skin below the
@@ -188,10 +258,17 @@
       thigh.position.y = -0.43;
       const sock = add(new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, 0.36, 12), kit), leg);
       sock.position.y = -0.74;
-      const band = add(new THREE.Mesh(new THREE.CylinderGeometry(0.093, 0.093, 0.07, 12), trim), leg);
+      const band = add(new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.075, 12), trim), leg);
       band.position.y = -0.60;
+      // Two-tone boots: a dark body with the toe cap and heel in
+      // the team's trim colour, so the accent shows at both ends
+      // of the boot as it swings through the run cycle.
       const boot = add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.4), bootMat), leg);
       boot.position.set(0, -0.97, 0.07);
+      const toe = add(new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.10, 0.11), trim), leg);
+      toe.position.set(0, -0.975, 0.235);
+      const heel = add(new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.10, 0.09), trim), leg);
+      heel.position.set(0, -0.975, -0.115);
       leg.position.set(0.17 * side, 1.03, 0);
       group.add(leg);
       return leg;
@@ -206,14 +283,14 @@
       const shoulderBall = add(new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), kit), arm);
       const upper = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.2, 4, 10), kit), arm);
       upper.position.y = -0.16;
-      const cuff = add(new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.09, 0.07, 12), trim), arm);
+      const cuff = add(new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.094, 0.095, 12), trim), arm);
       cuff.position.y = -0.30;
       const fore = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.2, 4, 10), skin), arm);
       fore.position.y = -0.44;
-      // The keeper's hands are pale gloves, a third bigger than a
-      // bare hand, so his dive reads as a save attempt at distance.
+      // The keeper's hands are pale gloves, half again bigger than
+      // a bare hand, so his dive reads as a save attempt at distance.
       const hand = add(new THREE.Mesh(
-        new THREE.SphereGeometry(isKeeper ? 0.09 : 0.07, 10, 8), isKeeper ? gloveMat : skin), arm);
+        new THREE.SphereGeometry(isKeeper ? 0.105 : 0.07, 10, 8), isKeeper ? gloveMat : skin), arm);
       hand.position.y = -0.61;
       arm.position.set(0.335 * side, 1.95, 0);
       arm.rotation.z = -0.10 * side;
@@ -257,6 +334,9 @@
 
     const figure = {
       group, marker, blob, roster: rosterEntry, team,
+      // The dealt head, exposed so probes can audit that no two
+      // teammates share a style/colour pairing.
+      identity: { style: hairStyle, hair: hairColour, skin: skinTone },
       runPhase: Math.random() * Math.PI * 2,
       update(dt, speed, diving) {
         this.runPhase += dt * (4 + speed * 1.6);
@@ -388,37 +468,51 @@
       new THREE.LineBasicMaterial({ color: 0xf55f00, transparent: true, opacity: 0.9 })
     );
     trail.visible = false;
-    // Embers ride in two systems over their own geometries: fat,
-    // bright sparks along the head half of the path (the ball and
-    // the curve's apex) and smaller, sparser ones down the tail. The
-    // Points objects are built once the soft glow texture exists,
-    // further down; the group is what the scene adds and setTrail
-    // toggles.
+    // Embers ride in three systems over their own geometries, so
+    // their size can fall off along the path: fat, bright sparks at
+    // the head (two per path point), mid-size sparks through the
+    // body, and fine dim sparks down the tail. The Points objects
+    // are built once the soft glow texture exists, further down;
+    // the group is what the scene adds and setTrail toggles.
     const emberHeadGeo = new THREE.BufferGeometry();
-    emberHeadGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 3), 3));
+    emberHeadGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 2 * 3), 3));
+    const emberMidGeo = new THREE.BufferGeometry();
+    emberMidGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 3), 3));
     const emberTailGeo = new THREE.BufferGeometry();
     emberTailGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 3), 3));
     const embers = new THREE.Group();
     embers.visible = false;
     const trailGlow = new THREE.PointLight(0xff8c2e, 0, 16);
 
-    // The ribbon: two vertices per path point, pushed out sideways in
-    // the ground plane. It hangs off the trail line object, which sits
-    // at the world origin, so its coordinates are world coordinates.
-    // Its width and colour are a PROFILE along the path, u = 0 at the
-    // ball (the head) to u = 1 at the tail: the band swells where the
-    // Blaze burns hardest — just off the wall bounce in a staged
-    // ricochet, mid-body in live flight — and thins to nothing at the
-    // tail, while the colour runs from a near-white hot core at the
-    // head through bright and deep orange to a dark ember whose alpha
-    // fades out entirely at the tail tip.
-    const ribbonWidthStops = [[0, 0.5], [0.3, 0.62], [0.55, 0.75], [0.72, 0.88], [0.88, 0.5], [1, 0.08]];
+    // The trail is TWO ribbons swept along the same path, each two
+    // vertices per path point pushed out sideways in the ground
+    // plane. They hang off the trail line object, which sits at the
+    // world origin, so their coordinates are world coordinates.
+    // Each ribbon's width and colour are a PROFILE along the path,
+    // u = 0 at the ball (the head) to u = 1 at the tail.
+    // The CORE ribbon is the bright body of the fire: slim (about
+    // 55% of the old single band's width), swelling where the Blaze
+    // burns hardest and thinning to nothing at the tail, its colour
+    // running from a near-white hot head through bright orange to a
+    // dark ember whose alpha fades out at the tail tip.
+    const ribbonWidthStops = [[0, 0.28], [0.3, 0.34], [0.55, 0.41], [0.72, 0.48], [0.88, 0.28], [1, 0.045]];
     const ribbonColorStops = [
-      [0, 1, 0.97, 0.88, 1],
-      [0.18, 1, 0.66, 0.18, 1],
-      [0.45, 1, 0.45, 0.05, 0.98],
-      [0.75, 0.95, 0.33, 0.01, 0.95],
+      [0, 1, 0.98, 0.9, 1],
+      [0.18, 1, 0.74, 0.28, 1],
+      [0.45, 1, 0.54, 0.09, 0.98],
+      [0.75, 0.96, 0.4, 0.02, 0.95],
       [1, 0.5, 0.13, 0, 0],
+    ];
+    // The GLOW ribbon rides underneath at about 160% of the core's
+    // width, additive and deep orange at low alpha: it gives the
+    // path a heat halo, so the trail reads as volume — a burning
+    // core inside its own glow — instead of one flat band.
+    const glowWidthStops = [[0, 0.45], [0.3, 0.55], [0.55, 0.66], [0.72, 0.78], [0.88, 0.45], [1, 0.07]];
+    const glowColorStops = [
+      [0, 1, 0.5, 0.1, 0.5],
+      [0.3, 1, 0.4, 0.04, 0.42],
+      [0.6, 0.95, 0.3, 0.01, 0.32],
+      [1, 0.55, 0.14, 0, 0],
     ];
     function ribbonProfile(stops, u) {
       for (let s = 0; s < stops.length - 1; s++) {
@@ -461,7 +555,28 @@
     );
     ribbon.visible = false;
     ribbon.frustumCulled = false;
+    ribbon.renderOrder = 2;
     trail.add(ribbon);
+    // The glow ribbon: same sweep, its own geometry, additive —
+    // additive is safe HERE (unlike the core) because it only lays
+    // a low-alpha deep-orange halo under a solid core that carries
+    // the contrast; on its own it would wash out, under the core
+    // it reads as heat. It renders before the core (renderOrder).
+    const glowGeo = new THREE.BufferGeometry();
+    glowGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 2 * 3), 3));
+    glowGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(trailMax * 2 * 4), 4));
+    glowGeo.setIndex(ribbonIndex);
+    const glowRibbon = new THREE.Mesh(
+      glowGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.55,
+        blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    glowRibbon.visible = false;
+    glowRibbon.frustumCulled = false;
+    glowRibbon.renderOrder = 1;
+    trail.add(glowRibbon);
 
     // A soft radial glow sprite at the head of the trail, so the ball
     // itself burns brightest where the shot currently is.
@@ -482,20 +597,29 @@
     const embersHead = new THREE.Points(
       emberHeadGeo,
       new THREE.PointsMaterial({
-        color: 0xffb347, size: 3.4, sizeAttenuation: true, transparent: true, opacity: 0.95,
+        color: 0xffc266, size: 3.6, sizeAttenuation: true, transparent: true, opacity: 0.95,
+        map: glowTexture, alphaMap: glowTexture, depthWrite: false,
+      })
+    );
+    const embersMid = new THREE.Points(
+      emberMidGeo,
+      new THREE.PointsMaterial({
+        color: 0xff8c2e, size: 2.5, sizeAttenuation: true, transparent: true, opacity: 0.8,
         map: glowTexture, alphaMap: glowTexture, depthWrite: false,
       })
     );
     const embersTail = new THREE.Points(
       emberTailGeo,
       new THREE.PointsMaterial({
-        color: 0xf55f00, size: 2.0, sizeAttenuation: true, transparent: true, opacity: 0.7,
+        color: 0xe64e00, size: 1.4, sizeAttenuation: true, transparent: true, opacity: 0.55,
         map: glowTexture, alphaMap: glowTexture, depthWrite: false,
       })
     );
     embersHead.frustumCulled = false;
+    embersMid.frustumCulled = false;
     embersTail.frustumCulled = false;
     embers.add(embersHead);
+    embers.add(embersMid);
     embers.add(embersTail);
     const glowSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -508,7 +632,7 @@
     group.add(glowSprite);
 
     return {
-      group, ball, ballHalo, ballRing, trail, embers, trailGlow, ribbon, glowSprite,
+      group, ball, ballHalo, ballRing, trail, embers, trailGlow, ribbon, glowRibbon, glowSprite,
       trailPoints: [],
       trailFrozen: false, // a staged frame sets this: keep its points
       trailWidthScale: 1, // a staged frame may slim its frozen ribbon
@@ -516,6 +640,7 @@
         trail.visible = on;
         embers.visible = on;
         ribbon.visible = on;
+        glowRibbon.visible = on;
         glowSprite.visible = on;
         trailGlow.intensity = on ? 1.6 : 0;
         if (!on) this.trailPoints = [];
@@ -538,12 +663,16 @@
             attr.setXYZ(i, p.x, p.y, p.z);
           }
           attr.needsUpdate = true;
-          // Sweep the ribbon along the same points: at each point the
-          // band runs perpendicular to the path's ground-plane heading,
-          // with the profile's width and colour for that point's place
-          // along the path (u = 0 at the ball, 1 at the tail).
+          // Sweep both ribbons along the same points: at each point
+          // the bands run perpendicular to the path's ground-plane
+          // heading, with each profile's width and colour for that
+          // point's place along the path (u = 0 at the ball, 1 at
+          // the tail). The glow ribbon is the same sweep written
+          // wider and deeper, underneath the core.
           const rAttr = ribbon.geometry.getAttribute("position");
           const cAttr = ribbon.geometry.getAttribute("color");
+          const gAttr = glowRibbon.geometry.getAttribute("position");
+          const gcAttr = glowRibbon.geometry.getAttribute("color");
           const pts = this.trailPoints;
           const denom = Math.max(pts.length - 1, 1);
           for (let i = 0; i < trailMax; i++) {
@@ -556,35 +685,56 @@
             dz /= len;
             const u = pts.length ? Math.min(i / denom, 1) : i / (trailMax - 1);
             const half = ribbonProfile(ribbonWidthStops, u)[1] * this.trailWidthScale;
-            const px = -dz * half;
-            const pz = dx * half;
-            rAttr.setXYZ(i * 2, p.x + px, p.y, p.z + pz);
-            rAttr.setXYZ(i * 2 + 1, p.x - px, p.y, p.z - pz);
+            rAttr.setXYZ(i * 2, p.x - dz * half, p.y, p.z + dx * half);
+            rAttr.setXYZ(i * 2 + 1, p.x + dz * half, p.y, p.z - dx * half);
             const col = ribbonProfile(ribbonColorStops, u);
             cAttr.setXYZW(i * 2, col[1], col[2], col[3], col[4]);
             cAttr.setXYZW(i * 2 + 1, col[1], col[2], col[3], col[4]);
+            const gHalf = ribbonProfile(glowWidthStops, u)[1] * this.trailWidthScale;
+            gAttr.setXYZ(i * 2, p.x - dz * gHalf, p.y, p.z + dx * gHalf);
+            gAttr.setXYZ(i * 2 + 1, p.x + dz * gHalf, p.y, p.z - dx * gHalf);
+            const gCol = ribbonProfile(glowColorStops, u);
+            gcAttr.setXYZW(i * 2, gCol[1], gCol[2], gCol[3], gCol[4]);
+            gcAttr.setXYZW(i * 2 + 1, gCol[1], gCol[2], gCol[3], gCol[4]);
           }
           rAttr.needsUpdate = true;
           cAttr.needsUpdate = true;
-          // Embers: the head system takes the first 55% of the path
-          // (the ball and the curve's apex — dense, fat sparks), the
-          // tail system the rest (sparse, small). Each spark sits at a
-          // fixed per-index scatter, so a frozen staged path holds
-          // still instead of shimmering between frames.
-          const headCount = Math.ceil(pts.length * 0.55);
+          gAttr.needsUpdate = true;
+          gcAttr.needsUpdate = true;
+          // Embers in three size bands along the path — fat bright
+          // sparks for the head third (two per point), mid sparks
+          // through the body, fine dim sparks down the tail. Each
+          // spark LAGS its path point, sitting partway toward the
+          // next point down the tail, so the sparks trail behind
+          // the ball's motion instead of sitting on the stripe; the
+          // scatter is a fixed per-index hash, so a frozen staged
+          // path holds still instead of shimmering between frames.
           const eHead = emberHeadGeo.getAttribute("position");
+          const eMid = emberMidGeo.getAttribute("position");
           const eTail = emberTailGeo.getAttribute("position");
+          let headN = 0, midN = 0, tailN = 0;
           for (let i = 0; i < pts.length; i++) {
             const p = pts[i];
-            const jx = Math.sin(i * 12.9898) * 0.24;
-            const jy = Math.abs(Math.sin(i * 78.233)) * 0.3;
-            const jz = Math.cos(i * 26.651) * 0.24;
-            if (i < headCount) eHead.setXYZ(i, p.x + jx, p.y + jy, p.z + jz);
-            else eTail.setXYZ(i - headCount, p.x + jx, p.y + jy, p.z + jz);
+            const q = pts[Math.min(i + 2, pts.length - 1)];
+            const lx = p.x + (q.x - p.x) * 0.45;
+            const ly = p.y + (q.y - p.y) * 0.45;
+            const lz = p.z + (q.z - p.z) * 0.45;
+            const u = pts.length > 1 ? i / (pts.length - 1) : 0;
+            const sparks = u < 0.32 ? 2 : 1;
+            for (let k = 0; k < sparks; k++) {
+              const jx = Math.sin(i * 12.9898 + k * 39.7) * 0.22;
+              const jy = Math.abs(Math.sin(i * 78.233 + k * 17.3)) * 0.28;
+              const jz = Math.cos(i * 26.651 + k * 51.1) * 0.22;
+              if (u < 0.32) eHead.setXYZ(headN++, lx + jx, ly + jy, lz + jz);
+              else if (u < 0.68) eMid.setXYZ(midN++, lx + jx, ly + jy, lz + jz);
+              else eTail.setXYZ(tailN++, lx + jx, ly + jy, lz + jz);
+            }
           }
-          emberHeadGeo.setDrawRange(0, headCount);
-          emberTailGeo.setDrawRange(0, pts.length - headCount);
+          emberHeadGeo.setDrawRange(0, headN);
+          emberMidGeo.setDrawRange(0, midN);
+          emberTailGeo.setDrawRange(0, tailN);
           eHead.needsUpdate = true;
+          eMid.needsUpdate = true;
           eTail.needsUpdate = true;
           glowSprite.position.set(0, ball.position.y, 0);
           trailGlow.position.set(pos.x, 1.2, pos.z);

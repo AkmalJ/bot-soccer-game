@@ -63,7 +63,7 @@
     team.players.forEach((entry, i) => players.push(makePlayer(team, entry, team.skinTones[i])));
   }
   const keepers = [B.HOME_TEAM, B.AWAY_TEAM].map((team) => {
-    const figure = B.makePlayerFigure(team, team.keeper, team.skinTones[team.id === "home" ? 2 : 1]);
+    const figure = B.makePlayerFigure(team, team.keeper, team.keeper.skinTone ?? team.skinTones[team.id === "home" ? 2 : 1]);
     scene.add(figure.group);
     return B.makeKeeper(team, team.keeper, figure);
   });
