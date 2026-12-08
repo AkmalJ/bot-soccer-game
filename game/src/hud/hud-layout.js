@@ -1,10 +1,12 @@
-// hud-layout.js — everything the player reads, in fixed zones that
-// never move or overlap: the scoreboard plate and clock top-centre
-// with the commentary ticker under it, the radar top-right, the live
-// player's card with stamina and the Blitz Meter bottom-left, the
-// skill box bottom-right, and a teaching strip along the bottom that
-// always says what the numbers on screen mean. The title screen, the
-// goal flash and the full-time panel are this file's overlays too.
+// hud-layout.js — everything the player reads during a match, in
+// fixed zones that never move or overlap: the scoreboard plate and
+// clock top-centre with the commentary ticker under it, the radar
+// top-right, the live player's card with stamina and the Blitz
+// Meter bottom-left, the skill box bottom-right, and a teaching
+// strip along the bottom that always says what the numbers on
+// screen mean. The goal flash and the full-time panel are this
+// file's overlays; the title screen is its own module
+// (ui/title-screen.js) and none of this match HUD shows on it.
 (function () {
   "use strict";
   const B = window.Blitz;
@@ -24,9 +26,11 @@
     const plate = el("div", "plate", root);
     const roundLine = el("div", "plate-round", plate, "NEON CUP • QUARTER-FINAL • ROOFTOP ARENA");
     const scoreLine = el("div", "plate-score", plate);
+    el("span", "chip chip-home", scoreLine);
     const homeName = el("span", "team-home", scoreLine, "CRIMSON COMETS");
     const scoreNum = el("span", "score-num", scoreLine, "0 — 0");
     const awayName = el("span", "team-away", scoreLine, "TEAL TEMPEST");
+    el("span", "chip chip-away", scoreLine);
     const clockLine = el("div", "plate-clock", plate, "0:00");
     const ticker = el("div", "ticker", root, "");
 
@@ -38,22 +42,43 @@
     radar.height = 132;
     const radarCtx = radar.getContext("2d");
 
-    // Bottom left: the live player's card.
+    // Bottom left: the live player's card — his portrait chip
+    // (drawn from the same identity his figure wears), his name,
+    // a segmented stamina bar and the Blitz Meter with its flame
+    // marker at the lit threshold.
     const card = el("div", "player-card", root);
-    const cardName = el("div", "card-name", card, "RAKA — ST");
-    const cardTeam = el("div", "card-team", card, "CRIMSON COMETS • YOU CONTROL THE BALL CARRIER");
+    const cardTop = el("div", "card-top", card);
+    const chipCanvas = el("canvas", "portrait-chip", cardTop);
+    chipCanvas.width = 108;
+    chipCanvas.height = 108;
+    const chipCtx = chipCanvas.getContext("2d");
+    const cardHead = el("div", "card-head", cardTop);
+    const cardName = el("div", "card-name", cardHead, "RAKA — ST");
+    const cardTeam = el("div", "card-team", cardHead, "CRIMSON COMETS • YOU CONTROL THE BALL CARRIER");
     const staminaLabel = el("div", "bar-label", card, "STAMINA");
-    const staminaOuter = el("div", "bar-outer", card);
-    const staminaFill = el("div", "bar-fill stamina", staminaOuter);
+    const staminaOuter = el("div", "bar-outer segmented", card);
+    const staminaSegs = [];
+    for (let i = 0; i < 10; i++) staminaSegs.push(el("div", "seg on", staminaOuter));
     const meterLabel = el("div", "bar-label", card, "BLITZ METER — 5 PASSES LIGHT THE BLAZE SHOT");
-    const meterOuter = el("div", "bar-outer", card);
+    const meterOuter = el("div", "bar-outer meter", card);
     const meterFill = el("div", "bar-fill blitz", meterOuter);
+    el("div", "meter-flame", meterOuter);
     const meterPips = el("div", "meter-pips", card, "PASSES 0/5");
 
-    // Bottom right: the live player's skill.
+    // Bottom right: the live player's skill — a drawn glyph for
+    // the skill, its state in big type, and a bar that refills
+    // over the cooldown.
     const skillBox = el("div", "skill-box", root);
-    const skillName = el("div", "skill-name", skillBox, "BLAZE CURVE SHOT");
-    const skillState = el("div", "skill-state", skillBox, "READY — PRESS L");
+    const skillTop = el("div", "skill-top", skillBox);
+    const iconCanvas = el("canvas", "skill-icon", skillTop);
+    iconCanvas.width = 80;
+    iconCanvas.height = 80;
+    const iconCtx = iconCanvas.getContext("2d");
+    const skillHead = el("div", "skill-head", skillTop);
+    const skillName = el("div", "skill-name", skillHead, "BLAZE CURVE SHOT");
+    const skillState = el("div", "skill-state", skillHead, "READY — PRESS L");
+    const cdOuter = el("div", "bar-outer cd", skillBox);
+    const cdFill = el("div", "bar-fill cd-fill", cdOuter);
     const skillBlurb = el("div", "skill-blurb", skillBox, "");
     el("div", "controls-line", skillBox, "WASD MOVE • SHIFT SPRINT • J PASS • K SHOOT (HOLD) • L SKILL • SPACE SWITCH / TACKLE");
 
@@ -67,8 +92,12 @@
     const goalFlashMain = el("div", "goal-flash-main", goalFlash, "GOAL!");
     const goalFlashSub = el("div", "goal-flash-sub", goalFlash, "");
 
-    const titleScreen = buildTitle(root, api);
+    const titleScreen = B.buildTitleScreen(root, api);
     const fulltimeScreen = buildFulltime(root, api);
+
+    // The match HUD's elements, hidden wholesale while the title
+    // screen is up: that screen is its own interface (title-screen.js).
+    const matchHud = [plate, ticker, radarWrap, card, skillBox, infoStrip];
 
     const cache = {};
     function setText(node, key, value) {
@@ -78,12 +107,116 @@
       }
     }
 
+    const css = (hex) => `#${hex.toString(16).padStart(6, "0")}`;
+
+    // The portrait chip: the active player's head, drawn from the
+    // identity his 3D figure wears — skin tone, hair style and
+    // colour — over his kit colour, so the card and the man on the
+    // pitch are visibly the same person.
+    function drawPortrait(ctx, player) {
+      const id = player.figure.identity || { style: 0, hair: 0x2a1c10, skin: 0xd9a066 };
+      const kit = css(player.team.kit);
+      ctx.clearRect(0, 0, 108, 108);
+      ctx.fillStyle = kit;
+      ctx.fillRect(0, 0, 108, 108);
+      // Shoulders in kit, neck and head in skin.
+      ctx.fillStyle = css(id.skin);
+      ctx.fillRect(48, 62, 12, 14);
+      ctx.beginPath();
+      ctx.ellipse(54, 88, 34, 20, 0, Math.PI, Math.PI * 2);
+      ctx.fillStyle = kit;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(54, 46, 24, 0, Math.PI * 2);
+      ctx.fillStyle = css(id.skin);
+      ctx.fill();
+      // Hair, by the figure's own style: 0 fringe, 1 spikes,
+      // 2 mohawk, 3 flat top, 4 buzz, 5 curls.
+      ctx.fillStyle = css(id.hair);
+      const capArc = (r, y) => { ctx.beginPath(); ctx.arc(54, y, r, Math.PI, Math.PI * 2); ctx.fill(); };
+      if (id.style === 0) { capArc(24.5, 46); ctx.fillRect(31, 22, 46, 7); }
+      else if (id.style === 1) {
+        capArc(24, 47);
+        for (const dx of [-14, 0, 14]) {
+          ctx.beginPath(); ctx.moveTo(54 + dx - 6, 30); ctx.lineTo(54 + dx, 10); ctx.lineTo(54 + dx + 6, 30); ctx.fill();
+        }
+      } else if (id.style === 2) { capArc(24, 47); ctx.fillRect(49, 8, 10, 26); }
+      else if (id.style === 3) { capArc(24, 47); ctx.fillRect(31, 14, 46, 10); }
+      else if (id.style === 4) { capArc(24.5, 45); }
+      else {
+        capArc(24, 47);
+        for (const [dx, dy] of [[-15, 26], [0, 20], [15, 26], [-8, 21], [8, 21]]) {
+          ctx.beginPath(); ctx.arc(54 + dx, dy, 7.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // Eyes.
+      ctx.fillStyle = "#1c1310";
+      ctx.beginPath(); ctx.arc(46, 48, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(62, 48, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // The skill glyph, one per skill kind: a flame for a shot, a
+    // zigzag burst for a dribble, crossed arrows for a pass, a
+    // shield for a defensive skill.
+    function drawSkillIcon(ctx, kind) {
+      ctx.clearRect(0, 0, 80, 80);
+      ctx.lineWidth = 5;
+      ctx.lineJoin = "round";
+      if (kind === "shot") {
+        const grad = ctx.createLinearGradient(0, 70, 0, 8);
+        grad.addColorStop(0, "#ff8c2e");
+        grad.addColorStop(1, "#ffd23e");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(40, 4);
+        ctx.bezierCurveTo(52, 22, 62, 30, 62, 46);
+        ctx.bezierCurveTo(62, 62, 52, 72, 40, 72);
+        ctx.bezierCurveTo(28, 72, 18, 62, 18, 46);
+        ctx.bezierCurveTo(18, 34, 28, 28, 32, 18);
+        ctx.bezierCurveTo(34, 26, 38, 28, 40, 28);
+        ctx.bezierCurveTo(42, 28, 44, 20, 40, 4);
+        ctx.fill();
+        ctx.fillStyle = "#fff3c4";
+        ctx.beginPath();
+        ctx.moveTo(40, 34);
+        ctx.bezierCurveTo(47, 44, 50, 48, 50, 55);
+        ctx.bezierCurveTo(50, 63, 45, 67, 40, 67);
+        ctx.bezierCurveTo(35, 67, 30, 63, 30, 55);
+        ctx.bezierCurveTo(30, 48, 35, 44, 40, 34);
+        ctx.fill();
+      } else if (kind === "dribble") {
+        ctx.strokeStyle = "#7dfce9";
+        ctx.beginPath();
+        ctx.moveTo(12, 56); ctx.lineTo(28, 24); ctx.lineTo(42, 48); ctx.lineTo(56, 18); ctx.lineTo(70, 40);
+        ctx.stroke();
+      } else if (kind === "pass") {
+        ctx.strokeStyle = "#ffd23e";
+        ctx.beginPath(); ctx.moveTo(14, 30); ctx.lineTo(58, 30); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(48, 18); ctx.lineTo(62, 30); ctx.lineTo(48, 42); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(66, 52); ctx.lineTo(22, 52); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(32, 40); ctx.lineTo(18, 52); ctx.lineTo(32, 64); ctx.stroke();
+      } else {
+        ctx.strokeStyle = "#8ff5e9";
+        ctx.beginPath();
+        ctx.moveTo(40, 8); ctx.lineTo(64, 16); ctx.lineTo(64, 40);
+        ctx.bezierCurveTo(64, 58, 54, 66, 40, 72);
+        ctx.bezierCurveTo(26, 66, 16, 58, 16, 40);
+        ctx.lineTo(16, 16); ctx.closePath();
+        ctx.stroke();
+      }
+    }
+
+    let portraitFor = null;
+    let iconFor = null;
+
     return {
       update(state) {
         const inMenu = state.phase === "title";
         const inEnd = state.phase === "fulltime";
         titleScreen.root.style.display = inMenu ? "flex" : "none";
         fulltimeScreen.root.style.display = inEnd ? "flex" : "none";
+        for (const node of matchHud) node.style.display = inMenu ? "none" : "";
+        if (inMenu) chargeWrap.style.display = "none";
         if (inEnd) fulltimeScreen.fill(state);
 
         setText(roundLine, "round", state.mode === "cup"
@@ -98,14 +231,26 @@
         const active = state.active;
         if (active) {
           const skill = B.skillOf(active.roster);
+          if (portraitFor !== active.roster.id) {
+            portraitFor = active.roster.id;
+            drawPortrait(chipCtx, active);
+          }
           setText(cardName, "cardName", `${active.roster.name} — ${active.roster.role}  •  #${active.roster.number}`);
           setText(cardTeam, "cardTeam", active === state.captain
             ? `${active.team.name} • YOUR CAPTAIN — GOLDRING`
             : `${active.team.name} • CONTROL FOLLOWS THE BALL`);
-          staminaFill.style.width = `${Math.round(active.stamina)}%`;
+          const segsOn = Math.round(active.stamina / 10);
+          staminaSegs.forEach((seg, i) => seg.classList.toggle("on", i < segsOn));
           setText(skillName, "skillName", skill ? skill.name : "—");
           if (skill) {
+            if (iconFor !== active.roster.skill) {
+              iconFor = active.roster.skill;
+              drawSkillIcon(iconCtx, skill.kind);
+            }
             setText(skillBlurb, "skillBlurb", skill.blurb);
+            cdFill.style.width = active.skillCd > 0
+              ? `${Math.round((1 - active.skillCd / skill.cooldown) * 100)}%`
+              : "100%";
             if (active.curveArmed) setText(skillState, "skillState", "ARMED — NEXT SHOT CURVES");
             else if (active.skillCd > 0) setText(skillState, "skillState", `READY IN ${Math.ceil(active.skillCd)}s`);
             else setText(skillState, "skillState", "READY — PRESS L");
@@ -113,6 +258,7 @@
         }
         const meter = state.meter;
         meterFill.style.width = `${Math.round(meter.meter.home)}%`;
+        meterOuter.classList.toggle("lit", meter.blazeReady.home);
         setText(meterPips, "pips", meter.blazeReady.home
           ? "BLAZE LIT — NEXT SHOT BENDS WITH FIRE"
           : `PASSES ${meter.passesInRow.home}/${B.CONFIG.passesPerBlaze}`);
@@ -135,32 +281,6 @@
         }
       },
     };
-  }
-
-  function buildTitle(root, api) {
-    const screen = el("div", "overlay title-screen", root);
-    el("div", "game-title", screen, "BLITZ ARENA 6v6");
-    el("div", "game-sub", screen, "12 PLAYERS • 12 SKILLS • 5:00 MATCH • NO OUT, NO OFFSIDE — RICOCHET FOOTBALL ON A ROOFTOP");
-    const menu = el("div", "menu", screen);
-    const cupItem = el("button", "menu-item", menu, "▶  NEON CUP — 3 ROUNDS TO THE TROPHY");
-    const quickItem = el("button", "menu-item", menu, "▶  QUICK MATCH — ONE 5-MINUTE GAME");
-    cupItem.addEventListener("click", () => api.startMatch("cup"));
-    quickItem.addEventListener("click", () => api.startMatch("quick"));
-    el("div", "howto", screen,
-      "HOW IT PLAYS — you control whoever carries the ball; a pass hands control to its receiver. " +
-      "Defending, you are the man nearest the ball (SPACE switches / tackles); tackles from behind are fouls " +
-      "and concede free kicks. The walls keep the ball live: bounce a shot in off them. Five passes in a row " +
-      "light the BLAZE SHOT. Pick your captain with 1-6 — his skill is the strongest on the pitch.");
-    const strip = el("div", "starters-strip", screen);
-    for (const p of B.HOME_TEAM.players) {
-      const skill = B.SKILLS[p.skill];
-      const card = el("div", "starter-card", strip);
-      el("div", "starter-name", card, `${p.name} — ${p.role}`);
-      el("div", "starter-skill", card, skill.name);
-      el("div", "starter-cd", card, `COOLDOWN ${skill.cooldown}s • PACE ${p.pace} • SHOT ${p.shot} • PASS ${p.pass}`);
-    }
-    el("div", "title-foot", screen, "CRIMSON COMETS vs TEAL TEMPEST • THE BALL NEVER LEAVES THE ARENA");
-    return { root: screen };
   }
 
   function buildFulltime(root, api) {

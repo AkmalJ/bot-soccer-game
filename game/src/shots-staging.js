@@ -49,34 +49,15 @@
       state.phase = "title";
       state.mode = "cup";
       state.clock = 0;
-      // Both teams lined up along the halfway line, spread the width
-      // of the pitch so the line reads across the whole frame — seen
-      // from low behind the home goal: the whole pitch, both goals,
-      // both teams in one frame. The ball rests in the near
-      // foreground (see below), not on the centre spot.
-      const homeLine = [[-3, -24], [-3, -15], [-3, -6], [-3, 3], [-3, 12], [-3, 21]];
-      const awayLine = [[3, -21], [3, -12], [3, -3], [3, 6], [3, 15], [3, 24]];
-      state.players.filter((p) => p.team.id === "home").forEach((p, i) => place(p, homeLine[i][0], homeLine[i][1], 0));
-      state.players.filter((p) => p.team.id === "away").forEach((p, i) => place(p, awayLine[i][0], awayLine[i][1], 180));
-      const bara = state.keepers[0];
-      bara.figure.group.position.set(-C.goalLineX + 1.6, 0, 0);
-      const reno = state.keepers[1];
-      reno.figure.group.position.set(C.goalLineX - 1.6, 0, 0);
-      state.ball.holder = player(state, "raka");
-      // The centre spot projects behind the how-it-plays panel from
-      // this camera (measured: pixel 564,397, under the panel text),
-      // so a ball there cannot be seen at any size. It rests instead
-      // in the near foreground, in front of the home goal on open
-      // grass, where its ring and halo read at frame scale. The
-      // exact spot is measured, not eyeballed: it projects to pixel
-      // (583,593), the open slot between the starter cards' bottom
-      // edge and the near crossbar — a first placement at (-38,-10)
-      // left the cards hanging over the top of the ball, and a
-      // second at (-41,-13) slid it behind the player card.
-      state.ball.pos.x = -40;
-      state.ball.pos.z = -2;
-      state.active = player(state, "raka");
-      cam.setFixed({ x: -63, y: 11.5, z: 0 }, { x: 30, y: 0.5, z: 0 });
+      // The game's own dedicated title screen, staged by posing
+      // exactly what the boot state poses (title-screen.js): both
+      // teams in an intro lineup along the centre line facing the
+      // camera, the home captain stepped forward with the ball at
+      // his feet, seen from the title camera's elevated
+      // three-quarter wide shot — the whole pitch and both goals
+      // in one frame, and no match HUD anywhere on it.
+      B.setupTitleScene(state);
+      cam.setFixed({ ...B.TITLE_CAMERA.pos }, { ...B.TITLE_CAMERA.look });
       state.infoLine = "THE BALL NEVER LEAVES THE ARENA — WALLS KEEP EVERY ATTACK ALIVE";
     }
 

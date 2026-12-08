@@ -488,10 +488,13 @@
   // ---------- HUD ----------
   const hud = B.makeHud(document.getElementById("hud"), api);
 
-  // Boot state: a kickoff shape on the title screen. This must be set
-  // BEFORE the staging hooks run, or it would wipe a staged frame.
+  // Boot state: the dedicated title screen (title-screen.js) — an
+  // intro lineup, not a kickoff shape. This must be set BEFORE the
+  // staging hooks run, or it would wipe a staged frame; a staged
+  // title frame re-poses the same scene for itself.
   B.resetKickoff(state, "home");
   state.phase = "title";
+  if (B.setupTitleScene) B.setupTitleScene(state);
 
   // ---------- staging + self-test hooks ----------
   const hooks = { state, api, actions, chaseCam, ballView, scene, camera, renderer, stadium };
@@ -547,7 +550,11 @@
         }
         syncFigure(p, dt);
       }
-      for (const keeper of keepers) B.updateKeeper(state, keeper, dt, events, random);
+      // On the title screen the keepers stand in the lineup with
+      // their teams; their goal-minding only runs once a match does.
+      if (state.phase !== "title") {
+        for (const keeper of keepers) B.updateKeeper(state, keeper, dt, events, random);
+      }
       state.ticker.update(dt);
       processEvents(events);
       updateInfoLine();

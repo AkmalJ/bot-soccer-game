@@ -31,10 +31,18 @@
           return;
         }
         if (this.mode === "title") {
-          this.orbitAngle += dt * 0.03;
-          const x = -66 + Math.sin(this.orbitAngle) * 3;
-          cam.position.lerp(new THREE.Vector3(x, 13, Math.sin(this.orbitAngle * 0.7) * 6), 0.04);
-          cam.lookAt(20, 0, 0);
+          // The dedicated title screen's camera (title-screen.js):
+          // an elevated three-quarter wide shot of the intro
+          // lineup, swaying gently around its held pose.
+          const T = window.Blitz.TITLE_CAMERA || { pos: { x: -66, y: 13, z: 0 }, look: { x: 20, y: 0, z: 0 } };
+          this.orbitAngle += dt * 0.05;
+          const sway = Math.sin(this.orbitAngle);
+          cam.position.lerp(new THREE.Vector3(
+            T.pos.x + sway * 1.6,
+            T.pos.y + Math.sin(this.orbitAngle * 0.6) * 0.8,
+            T.pos.z + sway * 2.2
+          ), 0.05);
+          cam.lookAt(T.look.x, T.look.y, T.look.z);
           return;
         }
         if (this.mode === "goal" && state.lastScorer) {
