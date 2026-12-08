@@ -105,13 +105,16 @@
       // wait at the ring's edge for the pass that beats it.
       // THE RING — Vera and Kian press from the front, left and
       // right, close enough to lunge; Serkan closes the escape from
-      // directly behind; Dario cuts the passing lane on the open
+      // behind, stepped to the carrier's rear-left so he hunts Raka
+      // without standing on the camera's axis (dead behind, he
+      // covered Raka, the ball and the gold ring, and the ball read
+      // as the teal man's); Dario cuts the passing lane on the open
       // side. Every facing points at the carrier.
       place(player(state, "vera"), 16.6, -2.0, -142);
       pose(player(state, "vera"), 7.5, 3.9);
       place(player(state, "kian"), 16.7, -6.5, 137);
       pose(player(state, "kian"), 8, 1.3);
-      place(player(state, "serkan"), 11.6, -2.4, -34);
+      place(player(state, "serkan"), 11.0, -5.5, 27);
       pose(player(state, "serkan"), 8, 4.4);
       place(player(state, "dario"), 14.6, -0.9, -101);
       pose(player(state, "dario"), 6, 2.8);
@@ -140,6 +143,19 @@
       pose(player(state, "ozan"), 6, 4.9);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 3);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, -2);
+      // This frame only: no cast shadows. A dozen bodies at lunge
+      // distance overlap each other's directional shadows into dark
+      // patches smeared across the bright foreground grass — the
+      // third time the look has drawn the owner's eye — so the siege
+      // frame drops the cast shadow entirely and lets each figure's
+      // own blob disc ground it. Live play and the other three
+      // frames keep the v10 sun exactly as they were.
+      for (const p of state.players) {
+        p.figure.group.traverse((node) => { if (node.isMesh) node.castShadow = false; });
+      }
+      for (const k of state.keepers) {
+        k.figure.group.traverse((node) => { if (node.isMesh) node.castShadow = false; });
+      }
       // At his feet, but stepped half a pace to his right-front: dead
       // ahead it hides between his boots from this camera; beside the
       // front foot the whole ball reads.
@@ -201,14 +217,20 @@
       state.lastScorer = raka;
       raka.stats.goals = 2;
       // THE FREE-KICK GOAL. The frozen instant just after the
-      // strike: a foul 22 metres out gave Raka the free kick, the
-      // Tempest wall stands where the engine's own planFreeKick
-      // puts it, and the Blaze shot is already bending around the
-      // wall's end man — who is in the air — into the far top
+      // strike: a foul 24 metres out and well wide of centre gave
+      // Raka the free kick, the Tempest wall stands where the
+      // engine's own planFreeKick puts it — across the near side of
+      // the shot — and the Blaze strike is already bending around
+      // the wall's end man — who is in the air — into the far top
       // corner, with Reno diving late across his goal. The frame
       // shows the system's own geometry: the plan below is the same
-      // one awardFreeKick builds in a live match.
-      const spot = { x: 26, z: -6 };
+      // one awardFreeKick builds in a live match. The spot sits
+      // wide on purpose: dead centre, the wall covered the direct
+      // line and the staged ball could only climb OVER it, and the
+      // fat ribbon read as a pillar of fire, not a curve. From out
+      // here the direct line only grazes the wall's far edge, so
+      // the shot has to bend AROUND it.
+      const spot = { x: 26, z: -10 };
       const plan = B.planFreeKick(state, spot, "home");
       place(raka, plan.takerSpot.x, plan.takerSpot.z, (plan.takerFacing * 180) / Math.PI);
       pose(raka, 3, 1.9); // the strike's follow-through, still moving
@@ -232,17 +254,23 @@
       hooks.ballView.setTrail(true);
       hooks.ballView.trailFrozen = true; // do not let the live trail eat the staged curve
       // The trail restaged onto the free-kick arc: a cubic sweep
-      // whose tail leaves Raka's boot driving at the covered side
-      // of the wall, then bends around the jumping end man and
-      // climbs into the far corner. Head-first, as the live trail
-      // stores it: index 0 is the ball.
-      const boot = { x: 26.4, y: 0.9, z: -5.5 };
-      const ctrl1 = { x: 31.5, y: 1.5, z: -5.6 };
-      const ctrl2 = { x: 39, y: 3.1, z: 2.8 };
+      // whose tail leaves Raka's boot on the direct line — which
+      // only grazes the jumping end man — then bends sideways
+      // around him (at the wall's plane the path runs ~2.9 m wide
+      // of the straight boot-to-net line, past his raised arms)
+      // and hooks back in to the far corner. Head-first, as the
+      // live trail stores it: index 0 is the ball. Forty-one
+      // samples keep the bend smooth, and this frame's ribbon runs
+      // slim (0.6 of the live profile): at the v11 width the band
+      // swallowed the curve it was meant to draw.
+      hooks.ballView.trailWidthScale = 0.6;
+      const boot = { x: 26.4, y: 0.9, z: -9.5 };
+      const ctrl1 = { x: 33.5, y: 1.9, z: 1.5 };
+      const ctrl2 = { x: 40, y: 3.2, z: 7.5 };
       const ballHead = { x: 47.8, y: 2.56, z: 5.0 };
       const stagedTrail = [];
-      for (let i = 0; i <= 26; i++) {
-        const t = 1 - i / 26;
+      for (let i = 0; i <= 40; i++) {
+        const t = 1 - i / 40;
         const s = 1 - t;
         stagedTrail.push({
           x: s * s * s * boot.x + 3 * s * s * t * ctrl1.x + 3 * s * t * t * ctrl2.x + t * t * t * ballHead.x,

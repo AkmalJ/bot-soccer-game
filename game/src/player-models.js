@@ -511,6 +511,7 @@
       group, ball, ballHalo, ballRing, trail, embers, trailGlow, ribbon, glowSprite,
       trailPoints: [],
       trailFrozen: false, // a staged frame sets this: keep its points
+      trailWidthScale: 1, // a staged frame may slim its frozen ribbon
       setTrail(on) {
         trail.visible = on;
         embers.visible = on;
@@ -554,7 +555,7 @@
             dx /= len;
             dz /= len;
             const u = pts.length ? Math.min(i / denom, 1) : i / (trailMax - 1);
-            const half = ribbonProfile(ribbonWidthStops, u)[1];
+            const half = ribbonProfile(ribbonWidthStops, u)[1] * this.trailWidthScale;
             const px = -dz * half;
             const pz = dx * half;
             rAttr.setXYZ(i * 2, p.x + px, p.y, p.z + pz);
