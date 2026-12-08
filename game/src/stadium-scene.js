@@ -1,11 +1,12 @@
-// stadium-scene.js — the rooftop arena itself: a natural-grass pitch
+// stadium-scene.js — the rooftop arena itself: a lush-grass pitch
 // with painted areas, two goals with nets, glowing ricochet walls,
 // stands of crowd on all four sides, sponsor banners, floodlight
 // pylons with a soft glow, and the coastal city at sunset behind it
-// all — a gradient dusk sky, towers with lit windows, the sea, a low
-// sun. Warm directional sunlight throws soft shadows across it.
-// Everything is built from Three.js geometry and canvas textures made
-// here, so the game loads no image from anywhere else.
+// all — a bold gradient dusk sky, towers with lit windows, the sea,
+// a low sun. Warm directional sunlight throws soft shadows across
+// it, and a warm rim light from the far side lifts every figure off
+// the grass. Everything is built from Three.js geometry and canvas
+// textures made here, so the game loads no image from anywhere else.
 (function () {
   "use strict";
   const C = window.Blitz.CONFIG;
@@ -21,15 +22,16 @@
     return texture;
   }
 
-  // The pitch: mowing stripes in a deep, natural grass green, a fine
-  // grain over the whole surface, worn patches where the play lives,
-  // and every line a real pitch carries — halfway, centre circle,
-  // boxes, spots and arcs — in a slightly off-white paint.
+  // The pitch: mowing stripes in a lush, vivid grass green with a
+  // strong light-dark swing between stripes, a fine grain over the
+  // whole surface, worn patches where the play lives, and every line
+  // a real pitch carries — halfway, centre circle, boxes, spots and
+  // arcs — in a slightly off-white paint.
   function pitchTexture() {
     return canvasTexture(2048, 1280, (g, w, h) => {
       const stripeW = w / 12;
       for (let i = 0; i < 12; i++) {
-        g.fillStyle = i % 2 ? "#2c6631" : "#317038";
+        g.fillStyle = i % 2 ? "#268a37" : "#35a848";
         g.fillRect(i * stripeW, 0, stripeW, h);
       }
       // No real pitch is two flat greens: each mowing stripe gets its
@@ -48,8 +50,8 @@
       for (let i = 0; i < 24000; i++) {
         const light = rnd.chance(0.5);
         g.fillStyle = light
-          ? `rgba(225,250,205,${rnd.range(0.05, 0.12).toFixed(3)})`
-          : `rgba(8,42,15,${rnd.range(0.05, 0.13).toFixed(3)})`;
+          ? `rgba(205,255,175,${rnd.range(0.07, 0.16).toFixed(3)})`
+          : `rgba(8,42,15,${rnd.range(0.07, 0.15).toFixed(3)})`;
         g.fillRect(rnd.next() * w, rnd.next() * h, rnd.range(1.5, 3.5), rnd.range(1.5, 3.5));
       }
       const sx = w / (C.pitchLength + 16);
@@ -89,8 +91,8 @@
     });
   }
 
-  // The crowd: thousands of small, muted flecks — people at dusk
-  // distance, not confetti.
+  // The crowd: thousands of small, warm flecks — people lit by the
+  // sunset and the floodlights, not grey speckle.
   function crowdTexture(base, fleck) {
     return canvasTexture(512, 128, (g, w, h) => {
       g.fillStyle = base;
@@ -98,7 +100,7 @@
       const rnd = window.Blitz.makeRandom(base.length * 977 + w);
       for (let i = 0; i < 3800; i++) {
         g.fillStyle = fleck[Math.floor(rnd.next() * fleck.length)];
-        g.globalAlpha = rnd.range(0.7, 1);
+        g.globalAlpha = rnd.range(0.8, 1);
         const s = rnd.range(2, 3.8);
         g.fillRect(rnd.next() * w, rnd.next() * h, s, s);
       }
@@ -156,11 +158,11 @@
     return canvasTexture(32, 512, (g, w, h) => {
       const grad = g.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, "#1d1236");
-      grad.addColorStop(0.45, "#3c1f52");
-      grad.addColorStop(0.68, "#7a2f4d");
-      grad.addColorStop(0.84, "#c65a2e");
-      grad.addColorStop(0.94, "#eda354");
-      grad.addColorStop(1, "#f7b955");
+      grad.addColorStop(0.45, "#462266");
+      grad.addColorStop(0.68, "#8f2a55");
+      grad.addColorStop(0.84, "#e56a1c");
+      grad.addColorStop(0.94, "#ffae45");
+      grad.addColorStop(1, "#ffc44d");
       g.fillStyle = grad;
       g.fillRect(0, 0, w, h);
     });
@@ -218,9 +220,9 @@
     );
     scene.add(sky);
 
-    const hemi = new THREE.HemisphereLight(0xffd9a8, 0x2e4258, 0.92);
+    const hemi = new THREE.HemisphereLight(0xffd9a8, 0x35455c, 1.0);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffab5e, 1.55);
+    const sun = new THREE.DirectionalLight(0xffa245, 1.9);
     sun.position.set(-120, 70, -80);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -233,6 +235,12 @@
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.02;
     scene.add(sun);
+    // The rim light: a warm wash from the far side of the arena, no
+    // shadows of its own. It catches shoulders, hair and the tops of
+    // heads so every figure pops off the grass behind it.
+    const rim = new THREE.DirectionalLight(0xff8a50, 0.6);
+    rim.position.set(110, 45, 95);
+    scene.add(rim);
 
     // The pitch slab and its apron.
     const pitch = new THREE.Mesh(
@@ -286,12 +294,12 @@
     scene.add(bounceMark);
 
     // Stands: four raked banks of crowd with banner boards in front.
-    const flecks = ["#c9a86a", "#d8d3c8", "#b0764f", "#5f7f8c", "#a8552f", "#6b7a99", "#8a5a34"];
+    const flecks = ["#eec987", "#f2ead8", "#e08a4c", "#7fb0cc", "#e2663a", "#9db1d8", "#d9a05a"];
     const stand = (x, z, rotY, len) => {
       const group = new THREE.Group();
       const bank = new THREE.Mesh(
         new THREE.BoxGeometry(len, 9, 10),
-        new THREE.MeshStandardMaterial({ map: crowdTexture("#232c44", flecks), roughness: 1 })
+        new THREE.MeshStandardMaterial({ map: crowdTexture("#2b3350", flecks), roughness: 1 })
       );
       bank.position.y = 4.5;
       bank.rotation.x = 0.42;
@@ -306,10 +314,10 @@
     stand(72, 0, -Math.PI / 2, 104);
 
     const banners = [
-      ["BLITZ ARENA", "#6e1420", "#e8c35a", 0, -40.6, 0],
-      ["RICOCHET FOOTBALL", "#0d4a44", "#8fd8cc", 0, 40.6, Math.PI],
-      ["CRIMSON COMETS", "#6e1420", "#eef1f4", -66.5, 0, Math.PI / 2],
-      ["TEAL TEMPEST", "#0d4a44", "#eef1f4", 66.5, 0, -Math.PI / 2],
+      ["BLITZ ARENA", "#b01030", "#ffd23e", 0, -40.6, 0],
+      ["RICOCHET FOOTBALL", "#0a7a6a", "#a8ecdf", 0, 40.6, Math.PI],
+      ["CRIMSON COMETS", "#b01030", "#eef1f4", -66.5, 0, Math.PI / 2],
+      ["TEAL TEMPEST", "#0a7a6a", "#eef1f4", 66.5, 0, -Math.PI / 2],
     ];
     for (const [text, bg, fg, x, z, rotY] of banners) {
       const board = new THREE.Mesh(
@@ -360,20 +368,20 @@
     }
     const sea = new THREE.Mesh(
       new THREE.PlaneGeometry(700, 260),
-      new THREE.MeshStandardMaterial({ color: 0x2a4a66, roughness: 0.35, metalness: 0.25 })
+      new THREE.MeshStandardMaterial({ color: 0x2e5f8a, roughness: 0.35, metalness: 0.25 })
     );
     sea.rotation.x = -Math.PI / 2;
     sea.position.set(0, -1.4, -215);
     scene.add(sea);
     const sunDisc = new THREE.Mesh(
       new THREE.CircleGeometry(17, 32),
-      new THREE.MeshBasicMaterial({ color: 0xff9c41, fog: false })
+      new THREE.MeshBasicMaterial({ color: 0xffab2e, fog: false })
     );
     sunDisc.position.set(-150, 26, -235);
     scene.add(sunDisc);
     const sunGlow = new THREE.Mesh(
       new THREE.CircleGeometry(30, 32),
-      new THREE.MeshBasicMaterial({ color: 0xff7a30, transparent: true, opacity: 0.35, fog: false })
+      new THREE.MeshBasicMaterial({ color: 0xff8224, transparent: true, opacity: 0.4, fog: false })
     );
     sunGlow.position.set(-150, 26, -236);
     scene.add(sunGlow);

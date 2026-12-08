@@ -1,11 +1,13 @@
 // player-models.js — the footballers: low-poly humanoids with real
 // proportions (head about a sixth of the height), built from smooth
-// primitives — sphere heads with a hair style per player, tapered
-// jersey torsos with the number on the back, articulated arms and
-// legs that swing through a run cycle, socks and boots — lit and
-// shaded like the rest of the v3 scene, with a soft blob shadow under
-// the real cast shadow, a gold marker over the captain and a dive
-// pose for the keepers.
+// primitives — sphere heads with a face and a spiky hair style per
+// player, tapered glossy jersey torsos with a chest band, a front
+// number and the big number on the back, articulated arms and legs
+// that swing through a run cycle, striped shorts, socks and accent
+// boots — lit and shaded like the rest of the scene, with a soft
+// blob shadow under the real cast shadow, a gold marker over the
+// captain and a dive pose for the keepers, who wear a vivid yellow
+// kit and pale gloves so they read as keepers at a glance.
 (function () {
   "use strict";
 
@@ -39,11 +41,23 @@
   function makePlayerFigure(team, rosterEntry, skinTone) {
     const group = new THREE.Group();
     const hash = idHash(rosterEntry.id || rosterEntry.name || "x");
-    const kit = new THREE.MeshStandardMaterial({ color: team.kit, roughness: 0.85 });
-    const trim = new THREE.MeshStandardMaterial({ color: team.kitTrim, roughness: 0.8 });
+    // The keeper wears his own vivid yellow kit with black trim, so
+    // he never blends into either outfield side.
+    const isKeeper = rosterEntry.role === "GK";
+    // Kits are glossy in v4: a lower roughness lets the sunset light
+    // put a sheen on the saturated shirt colours.
+    const kit = new THREE.MeshStandardMaterial({
+      color: isKeeper ? 0xffc21f : team.kit, roughness: 0.5,
+    });
+    const trim = new THREE.MeshStandardMaterial({
+      color: isKeeper ? 0x171a21 : team.kitTrim, roughness: 0.55,
+    });
     const skin = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.6 });
     const shortsMat = new THREE.MeshStandardMaterial({ color: 0x232733, roughness: 0.9 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x191d26, roughness: 0.55 });
+    const bootMat = new THREE.MeshStandardMaterial({
+      color: isKeeper ? 0x171a21 : team.kitTrim, roughness: 0.5,
+    });
+    const gloveMat = new THREE.MeshStandardMaterial({ color: 0xf7f3e6, roughness: 0.7 });
     const hairMat = new THREE.MeshStandardMaterial({
       color: HAIR_COLOURS[hash % HAIR_COLOURS.length], roughness: 0.5,
     });
@@ -78,6 +92,20 @@
     number.position.set(0, 1.66, -0.272);
     number.rotation.y = Math.PI;
     group.add(number);
+    // The front of the kit carries its own design: a trim chest band
+    // across the upper torso and a smaller number below it, so a
+    // player running at the camera reads as a footballer, not a doll.
+    const chestBand = add(new THREE.Mesh(new THREE.CylinderGeometry(0.253, 0.26, 0.16, 16), trim));
+    chestBand.position.y = 1.80;
+    const frontNumber = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.17, 0.17),
+      new THREE.MeshStandardMaterial({
+        map: numberTexture(rosterEntry.number || 0),
+        transparent: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1,
+      })
+    );
+    frontNumber.position.set(0, 1.52, 0.272);
+    group.add(frontNumber);
 
     // Neck and head: a sphere skull, slightly oval, with the hair
     // style this player's hash deals him — a plain cap, a mohawk, a
@@ -90,19 +118,54 @@
     const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.195, 18, 14), skin), headGroup);
     head.scale.set(0.92, 1.05, 0.98);
     head.position.y = 0.16;
+    // The face: two dark oval eyes, angled brows and a small mouth
+    // line on the front of the skull (+z). Tiny parts, but they are
+    // what stops the head reading as a faceless doll in the frames
+    // where a player faces the camera.
+    const faceMat = new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.35 });
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 8), faceMat);
+      eye.scale.set(0.85, 1.5, 0.5);
+      eye.position.set(0.068 * side, 0.20, 0.170);
+      headGroup.add(eye);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.013, 0.012), faceMat);
+      brow.position.set(0.07 * side, 0.262, 0.163);
+      brow.rotation.z = -0.18 * side;
+      headGroup.add(brow);
+    }
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.01, 0.01), faceMat);
+    mouth.position.set(0, 0.085, 0.175);
+    headGroup.add(mouth);
+
+    // Hair: every style keeps a base cap so no scalp shows through,
+    // then the silhouette does the work — spiky cones, a swept
+    // fringe, a mohawk ridge or a flat top, dealt by the same hash.
     const style = hash % 4;
     const capTheta = [0.55, 0.38, 0.5, 0.45][style] * Math.PI;
     const cap = add(new THREE.Mesh(
       new THREE.SphereGeometry(0.203, 18, 10, 0, Math.PI * 2, 0, capTheta), hairMat), headGroup);
     cap.scale.set(0.94, 1.06, 1.0);
     cap.position.y = 0.175;
-    if (style === 1) {
-      const hawk = add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, 0.32), hairMat), headGroup);
-      hawk.position.set(0, 0.375, -0.01);
+    if (style === 0) {
+      // Swept fringe: a flattened wedge tipped forward over the brow.
+      const fringe = add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.16), hairMat), headGroup);
+      fringe.position.set(0, 0.315, 0.10);
+      fringe.rotation.x = 0.5;
+    } else if (style === 1) {
+      // Anime spikes: a crown of tapered cones, tilted outward.
+      const spikes = [
+        [0, 0.42, 0.0, 0, 0], [0.09, 0.385, 0.05, 0.35, -0.3], [-0.09, 0.385, 0.05, 0.35, 0.3],
+        [0.07, 0.39, -0.08, -0.3, -0.25], [-0.07, 0.39, -0.08, -0.3, 0.25], [0, 0.40, 0.11, 0.55, 0],
+      ];
+      for (const [sx, sy, sz, rx, rz] of spikes) {
+        const spike = add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.17, 6), hairMat), headGroup);
+        spike.position.set(sx, sy, sz);
+        spike.rotation.set(rx, 0, rz);
+      }
     } else if (style === 2) {
-      const bun = add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), hairMat), headGroup);
-      bun.position.set(0, 0.31, -0.15);
-    } else if (style === 3) {
+      const hawk = add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.32), hairMat), headGroup);
+      hawk.position.set(0, 0.39, -0.01);
+    } else {
       const flat = add(new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.2, 0.07, 14), hairMat), headGroup);
       flat.position.y = 0.35;
     }
@@ -113,13 +176,15 @@
       const leg = new THREE.Group();
       const shorts = add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.3, 12), shortsMat), leg);
       shorts.position.y = -0.15;
+      const shortsHem = add(new THREE.Mesh(new THREE.CylinderGeometry(0.137, 0.134, 0.05, 12), trim), leg);
+      shortsHem.position.y = -0.275;
       const thigh = add(new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.088, 0.26, 12), skin), leg);
       thigh.position.y = -0.43;
       const sock = add(new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, 0.36, 12), kit), leg);
       sock.position.y = -0.74;
       const band = add(new THREE.Mesh(new THREE.CylinderGeometry(0.093, 0.093, 0.07, 12), trim), leg);
       band.position.y = -0.60;
-      const boot = add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.4), dark), leg);
+      const boot = add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.4), bootMat), leg);
       boot.position.set(0, -0.97, 0.07);
       leg.position.set(0.17 * side, 1.03, 0);
       group.add(leg);
@@ -133,7 +198,10 @@
       upper.position.y = -0.16;
       const fore = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.2, 4, 10), skin), arm);
       fore.position.y = -0.44;
-      const hand = add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), skin), arm);
+      // The keeper's hands are pale gloves, a third bigger than a
+      // bare hand, so his dive reads as a save attempt at distance.
+      const hand = add(new THREE.Mesh(
+        new THREE.SphereGeometry(isKeeper ? 0.09 : 0.07, 10, 8), isKeeper ? gloveMat : skin), arm);
       hand.position.y = -0.61;
       arm.position.set(0.335 * side, 1.95, 0);
       arm.rotation.z = -0.10 * side;
@@ -258,12 +326,12 @@
     trailGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 3), 3));
     const trail = new THREE.Line(
       trailGeo,
-      new THREE.LineBasicMaterial({ color: 0xff8c2e, transparent: true, opacity: 0.9 })
+      new THREE.LineBasicMaterial({ color: 0xff6a00, transparent: true, opacity: 0.9 })
     );
     trail.visible = false;
     const embers = new THREE.Points(
       trailGeo,
-      new THREE.PointsMaterial({ color: 0xffa63e, size: 1.6, sizeAttenuation: true, transparent: true, opacity: 0.95 })
+      new THREE.PointsMaterial({ color: 0xff7d1f, size: 1.6, sizeAttenuation: true, transparent: true, opacity: 0.95 })
     );
     embers.visible = false;
     const trailGlow = new THREE.PointLight(0xff8c2e, 0, 16);
@@ -282,11 +350,14 @@
     ribbonGeo.setIndex(ribbonIndex);
     // Normal blending, not additive: additive fire washes out to
     // pale yellow on a bright green pitch, while a solid deep-orange
-    // band keeps its contrast the whole way across the frame.
+    // band keeps its contrast the whole way across the frame. The
+    // colour is a deep orange-red on purpose: ACES tone mapping
+    // pushes bright orange toward yellow, and the v3 grade rendered
+    // 0xff7a1e as pale straw — 0xf95d00 survives the grade as fire.
     const ribbon = new THREE.Mesh(
       ribbonGeo,
       new THREE.MeshBasicMaterial({
-        color: 0xff7a1e, transparent: true, opacity: 0.95,
+        color: 0xf95d00, transparent: true, opacity: 0.95,
         side: THREE.DoubleSide, depthWrite: false,
       })
     );
@@ -302,8 +373,8 @@
     const gg = glowCanvas.getContext("2d");
     const grad = gg.createRadialGradient(64, 64, 2, 64, 64, 64);
     grad.addColorStop(0, "rgba(255,230,170,1)");
-    grad.addColorStop(0.35, "rgba(255,150,50,0.75)");
-    grad.addColorStop(1, "rgba(255,110,30,0)");
+    grad.addColorStop(0.35, "rgba(255,130,30,0.8)");
+    grad.addColorStop(1, "rgba(255,96,16,0)");
     gg.fillStyle = grad;
     gg.fillRect(0, 0, 128, 128);
     const glowTexture = new THREE.CanvasTexture(glowCanvas);
