@@ -16,6 +16,8 @@
       fixedPos: null,
       fixedLook: null,
       orbitAngle: 0,
+      smoothPos: null, // v18 chase smoothing state (position)
+      smoothFocus: null, // v18 chase smoothing state (look-at)
 
       setFixed(pos, look) {
         this.mode = "fixed";
@@ -25,6 +27,12 @@
 
       update(state, dt) {
         const cam = this.camera;
+        // Leaving chase mode invalidates the smoothed state, so
+        // re-entering chase re-seeds from the camera's real spot.
+        if (this.mode !== "chase") {
+          this.smoothPos = null;
+          this.smoothFocus = null;
+        }
         if (this.mode === "fixed" && this.fixedPos) {
           cam.position.lerp(new THREE.Vector3(this.fixedPos.x, this.fixedPos.y, this.fixedPos.z), 0.2);
           cam.lookAt(this.fixedLook.x, this.fixedLook.y, this.fixedLook.z);
@@ -61,7 +69,16 @@
           return;
         }
         // Chase: behind the live player, toward the goal he attacks
-        // (or, defending, toward the ball).
+        // (or, defending, toward the ball). v18: the camera never
+        // snaps. Both the camera position and the look-at focus are
+        // damped with frame-rate-independent exponential smoothing
+        // (tau ~0.42 s / ~0.30 s), so when control switches — a pass
+        // landing, a loose ball re-targeting — the view glides to
+        // the new man along a continuous path instead of the focus
+        // teleporting and the yaw swinging in a single frame (the
+        // swing Akmal called dizzying). The smoothed state seeds
+        // from wherever the camera actually is when chase mode
+        // (re)starts, so even a mode change cannot jump it.
         const active = state.active;
         if (!active) return;
         const dir = active.team.id === "home" ? 1 : -1;
@@ -79,8 +96,16 @@
         );
         targetPos.x = Math.max(-C.wallX - 9, Math.min(C.wallX + 9, targetPos.x));
         targetPos.z = Math.max(-C.wallZ - 12, Math.min(C.wallZ + 12, targetPos.z));
-        cam.position.lerp(targetPos, 0.09);
-        cam.lookAt(focusX, 0.8, focusZ);
+        if (!this.smoothPos || !this.smoothFocus) {
+          this.smoothPos = cam.position.clone();
+          this.smoothFocus = new THREE.Vector3(focusX, 0.8, focusZ);
+        }
+        const kPos = 1 - Math.exp(-dt / 0.42);
+        const kFocus = 1 - Math.exp(-dt / 0.30);
+        this.smoothPos.lerp(targetPos, kPos);
+        this.smoothFocus.lerp(new THREE.Vector3(focusX, 0.8, focusZ), kFocus);
+        cam.position.copy(this.smoothPos);
+        cam.lookAt(this.smoothFocus.x, this.smoothFocus.y, this.smoothFocus.z);
       },
     };
   }

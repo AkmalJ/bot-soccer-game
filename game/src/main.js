@@ -41,6 +41,70 @@
   scene.add(ballView.embers);
   scene.add(ballView.trailGlow);
 
+  // ---------- goal confetti (v18) ----------
+  // A burst of team-coloured paper at the goal mouth when a goal
+  // lands, living exactly as long as the goal pause: it pops up,
+  // gravity pulls it down, and it fades out with the phase.
+  const CONFETTI_COUNT = 120;
+  const confettiPos = new Float32Array(CONFETTI_COUNT * 3);
+  const confettiCol = new Float32Array(CONFETTI_COUNT * 3);
+  const confettiVel = new Float32Array(CONFETTI_COUNT * 3);
+  const confettiGeo = new THREE.BufferGeometry();
+  confettiGeo.setAttribute("position", new THREE.BufferAttribute(confettiPos, 3));
+  confettiGeo.setAttribute("color", new THREE.BufferAttribute(confettiCol, 3));
+  const confettiMat = new THREE.PointsMaterial({ size: 0.38, vertexColors: true, transparent: true, opacity: 0 });
+  const confetti = new THREE.Points(confettiGeo, confettiMat);
+  confetti.visible = false;
+  confetti.frustumCulled = false;
+  scene.add(confetti);
+  let confettiLife = 0;
+
+  function burstConfetti(x, z, teamId) {
+    const teamColor = new THREE.Color(teamId === "home" ? 0xd40f2a : 0x00a894);
+    const gold = new THREE.Color(0xf2c14e);
+    const white = new THREE.Color(0xffffff);
+    const inward = -Math.sign(x || 1);
+    for (let i = 0; i < CONFETTI_COUNT; i++) {
+      confettiPos[i * 3] = x + (Math.random() - 0.5) * 1.5;
+      confettiPos[i * 3 + 1] = 2.2 + Math.random() * 2.8;
+      confettiPos[i * 3 + 2] = z + (Math.random() - 0.5) * (C.goalWidth - 2);
+      confettiVel[i * 3] = inward * (1 + Math.random() * 3.5);
+      confettiVel[i * 3 + 1] = 1.5 + Math.random() * 3.5;
+      confettiVel[i * 3 + 2] = (Math.random() - 0.5) * 3;
+      const c = i % 3 === 0 ? gold : i % 3 === 1 ? white : teamColor;
+      confettiCol[i * 3] = c.r;
+      confettiCol[i * 3 + 1] = c.g;
+      confettiCol[i * 3 + 2] = c.b;
+    }
+    confettiGeo.attributes.position.needsUpdate = true;
+    confettiGeo.attributes.color.needsUpdate = true;
+    confettiLife = C.goalCelebrationSeconds;
+    confettiMat.opacity = 0.95;
+    confetti.visible = true;
+  }
+
+  function updateConfetti(dt) {
+    if (!confetti.visible) return;
+    confettiLife -= dt;
+    if (confettiLife <= 0) {
+      confetti.visible = false;
+      confettiMat.opacity = 0;
+      return;
+    }
+    for (let i = 0; i < CONFETTI_COUNT; i++) {
+      confettiVel[i * 3 + 1] -= 5.5 * dt;
+      confettiPos[i * 3] += confettiVel[i * 3] * dt;
+      confettiPos[i * 3 + 1] += confettiVel[i * 3 + 1] * dt;
+      confettiPos[i * 3 + 2] += confettiVel[i * 3 + 2] * dt;
+      if (confettiPos[i * 3 + 1] < 0.06) {
+        confettiPos[i * 3 + 1] = 0.06;
+        confettiVel[i * 3 + 1] = 0;
+      }
+    }
+    confettiGeo.attributes.position.needsUpdate = true;
+    confettiMat.opacity = Math.min(0.95, confettiLife / 1.1);
+  }
+
   // ---------- players ----------
   function makePlayer(team, rosterEntry, skinTone) {
     const figure = B.makePlayerFigure(team, rosterEntry, skinTone);
@@ -83,6 +147,7 @@
     cup: B.makeCup(),
     difficulty: 1,
     lastScorer: null, lastScoringTeam: null, lastGoalRicochet: false, lastAssist: null, lastPasser: null,
+    celebrants: null, // v18: scorer + 2 nearest teammates, set on a goal
     mvp: null, chargeShown: 0, infoLine: "", infoLock: false,
     freeze: false, pendingReturn: null, time: 0, setPiece: null,
   };
@@ -124,6 +189,11 @@
     p.figure.group.position.set(p.pos.x, 0, p.pos.z);
     p.figure.group.rotation.y = Math.atan2(Math.cos(p.facing), Math.sin(p.facing));
     p.figure.update(dt, p.speedNow, 0);
+    // The goal celebration (v18): the men in state.celebrants throw
+    // their arms up for the whole goal pause.
+    if (state.phase === "goal" && state.celebrants && state.celebrants.includes(p)) {
+      p.figure.celebrate();
+    }
     // A wall man jumping at a free-kick strike (free-kick.js sets
     // jumpT on him): a half-second hop over the figure's own bob.
     if (p.jumpT > 0) {
@@ -173,7 +243,7 @@
     state.lastPasser = p;
     p.stats.passes += 1;
     p.facing = Math.atan2(dz, dx);
-    audio.kick();
+    audio.pass();
     B.pickActivePlayer(state);
     return true;
   }
@@ -209,6 +279,9 @@
     p.powerArmed = false;
     ballView.setTrail(blaze);
     audio.kick();
+    // A real chance — an on-target strike from range, or any
+    // Blaze shot — and the stand gasps (audio-crowd.js).
+    if (Math.abs(targetZ) <= C.goalWidth / 2 && (dist < 30 || blaze)) audio.gasp();
     return true;
   }
 
@@ -408,12 +481,14 @@
       }
       state.meter.reset();
       state.setPiece = null;
+      state.celebrants = null;
       state.phase = "play";
       chaseCam.mode = "chase";
       B.resetKickoff(state, "home");
       state.ticker.push(mode === "cup" ? `Neon Cup ${state.cup.roundName()} — kickoff at the Arena` : "Quick match — kickoff at the Arena");
       audio.start();
       audio.whistle(1);
+      audio.startMatchMusic();
     },
     rematch() {
       api.startMatch(state.mode);
@@ -428,7 +503,7 @@
       state.ticker.noteEvent(state, event);
       if (event.type === "wallBounce") {
         stadium.flashBounce(event.x, event.z);
-        audio.kick();
+        audio.wallBounce();
       } else if (event.type === "foul") {
         audio.whistle(2);
       } else if (event.type === "goal") {
@@ -443,6 +518,18 @@
         state.lastGoalRicochet = state.clock - state.ball.lastWallHitAt <= 2.5;
         chaseCam.mode = "goal";
         audio.goalRoar();
+        // The celebration party (v18): the scorer and his two
+        // nearest teammates converge on him and celebrate through
+        // the goal pause; confetti pops at the goal mouth.
+        if (scorer) {
+          const mates = players
+            .filter((p) => p.team.id === scoringTeam && p !== scorer)
+            .sort((a, b) =>
+              Math.hypot(a.pos.x - scorer.pos.x, a.pos.z - scorer.pos.z) -
+              Math.hypot(b.pos.x - scorer.pos.x, b.pos.z - scorer.pos.z));
+          state.celebrants = [scorer, mates[0], mates[1]].filter(Boolean);
+          burstConfetti(event.side * C.goalLineX, state.ball.pos.z, scoringTeam);
+        }
         ballView.setTrail(false);
         state.ball.blaze = false;
       } else if (event.type === "goalScored") {
@@ -459,8 +546,12 @@
         }
         chaseCam.mode = "wide";
         audio.whistle(3);
+        audio.stopMatchMusic();
+      } else if (event.type === "blazeLit") {
+        audio.blazeReady();
       } else if (event.type === "kickoff") {
         chaseCam.mode = "chase";
+        state.celebrants = null;
       }
     }
   }
@@ -497,7 +588,7 @@
   if (B.setupTitleScene) B.setupTitleScene(state);
 
   // ---------- staging + self-test hooks ----------
-  const hooks = { state, api, actions, chaseCam, ballView, scene, camera, renderer, stadium };
+  const hooks = { state, api, actions, chaseCam, ballView, scene, camera, renderer, stadium, audio };
   if (B.applyShot) B.applyShot(hooks);
   if (B.runMatchSimTest) B.runMatchSimTest(hooks);
 
@@ -531,8 +622,24 @@
         B.tickClock(state, dt, events);
       } else if (state.phase === "goal") {
         // The celebration: play is frozen, the clock file runs the
-        // pause down and resets the kickoff when it lapses.
+        // pause down and resets the kickoff when it lapses. The
+        // scorer's party converges on him (v18); everyone else
+        // stays put.
         B.tickClock(state, dt, events);
+        if (state.celebrants && state.lastScorer) {
+          const s = state.lastScorer;
+          state.celebrants.forEach((p, i) => {
+            if (p === s) {
+              p.speedNow = 0;
+              return;
+            }
+            const a = (i / state.celebrants.length) * Math.PI * 2 + 0.7;
+            movePlayer(p, s.pos.x + Math.cos(a) * 2.4, s.pos.z + Math.sin(a) * 2.4, C.walkSpeed, dt);
+          });
+          for (const p of players) {
+            if (!state.celebrants.includes(p)) p.speedNow = 0;
+          }
+        }
       } else if (state.phase === "setpiece") {
         // A free kick is being set: the ball is dead on the spot,
         // the wall forms and the taker aims (free-kick.js). The
@@ -558,6 +665,12 @@
       state.ticker.update(dt);
       processEvents(events);
       updateInfoLine();
+      // The title loop (v18): on while the title screen is up, off
+      // the moment a match starts. Both calls are idempotent, and
+      // the audio module itself stays silent until the first
+      // gesture unlocks the context.
+      if (state.phase === "title") { audio.startTitleMusic(); audio.stopMatchMusic(); }
+      else audio.stopTitleMusic();
     } else {
       // A staged frame: fully frozen, exactly as staged — including
       // the bounce mark's glow, which a live update would fade away.
@@ -582,6 +695,7 @@
       }
     }
     ballView.update(dt, state.ball.pos);
+    updateConfetti(dt);
     chaseCam.update(state, dt);
     hud.update(state);
     renderer.render(scene, camera);

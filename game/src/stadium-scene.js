@@ -91,20 +91,77 @@
     });
   }
 
-  // The crowd: thousands of small, warm flecks — people lit by the
-  // sunset and the floodlights, not grey speckle.
-  function crowdTexture(base, fleck) {
-    return canvasTexture(512, 128, (g, w, h) => {
+  // The crowd: two packed tiers of people in a real crowd's mix of
+  // shirt colours — crimson, teal, white, navy, yellow, skin tones
+  // and darks — drawn in rows with per-dot size and brightness
+  // variation, dark walkway lines every few rows, pale stairway
+  // cuts at intervals, and a dark fascia band with a railing line
+  // between the tiers. Edge to edge: no concrete shows through.
+  function crowdTexture(base) {
+    return canvasTexture(1024, 256, (g, w, h) => {
       g.fillStyle = base;
       g.fillRect(0, 0, w, h);
       const rnd = window.Blitz.makeRandom(base.length * 977 + w);
-      for (let i = 0; i < 3800; i++) {
-        g.fillStyle = fleck[Math.floor(rnd.next() * fleck.length)];
-        g.globalAlpha = rnd.range(0.8, 1);
-        const s = rnd.range(2, 3.8);
-        g.fillRect(rnd.next() * w, rnd.next() * h, s, s);
+      const palette = [
+        "#e8e4da", "#f2ead8", "#d8d2c4", // whites / creams
+        "#c22430", "#a01828", "#d84a52", // crimson shirts
+        "#128a7a", "#0d6e62", "#2fbfa8", // teal shirts
+        "#2a3f66", "#1d2c4a", "#41619e", // navy shirts
+        "#e8b93c", "#d9a05a", // yellows
+        "#d9a077", "#a06a42", "#7a4b28", "#f0c8a0", // skin tones
+        "#23242c", "#34363e", "#4a4d55", // darks
+        "#7fb0cc", "#9db1d8", // pale blues
+      ];
+      const weights = [3, 3, 2, 2.4, 1.8, 2, 2.2, 1.8, 2, 2, 1.6, 1.6, 1.2, 1.2, 1.6, 1.4, 1.2, 1.4, 2, 1.8, 1.4, 1.4, 1.4];
+      const bag = [];
+      palette.forEach((c, i) => { for (let k = 0; k < Math.round(weights[i] * 4); k++) bag.push(c); });
+      const stairs = [128, 384, 640, 896];
+      const tiers = [[6, 108], [150, 250]];
+      for (const [y0, y1] of tiers) {
+        for (let y = y0; y < y1; y += 7) {
+          // Dark walkway line every sixth row.
+          if (((y - y0) / 7) % 6 === 5) { g.fillStyle = "rgba(8,10,18,0.55)"; g.fillRect(0, y + 5, w, 2); }
+          let x = -rnd.range(0, 4);
+          while (x < w) {
+            const onStair = stairs.some((sx) => x > sx - 6 && x < sx + 12);
+            if (onStair && rnd.next() < 0.75) { x += rnd.range(5, 7); continue; }
+            g.fillStyle = bag[Math.floor(rnd.next() * bag.length)];
+            g.globalAlpha = rnd.range(0.82, 1);
+            const dw = rnd.range(4.6, 6.4);
+            const dh = rnd.range(4.4, 5.6) + (rnd.next() < 0.03 ? 2.6 : 0); // a few raised arms
+            g.fillRect(x, y + rnd.range(-0.7, 0.7), dw, dh);
+            if (rnd.next() < 0.3) { // brightness variation pass
+              g.fillStyle = rnd.next() < 0.5 ? "rgba(255,255,255,0.13)" : "rgba(0,0,0,0.16)";
+              g.fillRect(x, y, dw, dh);
+            }
+            x += rnd.range(6.2, 7.6);
+          }
+        }
       }
       g.globalAlpha = 1;
+      // Stairway cuts: pale vertical blocks through both tiers.
+      g.fillStyle = "#39415e";
+      for (const sx of stairs) { g.fillRect(sx, 4, 12, 106); g.fillRect(sx, 148, 12, 104); }
+      g.fillStyle = "rgba(0,0,0,0.25)";
+      for (const sx of stairs) { for (let y = 10; y < 250; y += 9) g.fillRect(sx, y, 12, 2); }
+      // Fascia band between the tiers: dark panels, panel seams and
+      // a pale railing line along its top edge.
+      g.fillStyle = "#12182b";
+      g.fillRect(0, 114, w, 30);
+      g.fillStyle = "#e8ecf2";
+      g.fillRect(0, 112, w, 2.5);
+      g.fillStyle = "rgba(255,255,255,0.10)";
+      for (let x = 0; x < w; x += 128) g.fillRect(x, 114, 2, 30);
+      // Vertical banner strips in team colours hanging on the fascia.
+      const stripCols = ["#c22430", "#128a7a"];
+      for (let i = 0; i < 8; i++) {
+        g.fillStyle = stripCols[i % 2];
+        g.globalAlpha = 0.92;
+        g.fillRect(56 + i * 128, 114, 16, 30);
+        g.globalAlpha = 1;
+        g.fillStyle = "rgba(255,255,255,0.75)";
+        g.fillRect(62 + i * 128, 120, 4, 18);
+      }
     });
   }
 
@@ -377,17 +434,22 @@
     );
     scene.add(bounceMark);
 
-    // Stands: four raked banks of crowd with banner boards in front.
-    const flecks = ["#eec987", "#f2ead8", "#e08a4c", "#7fb0cc", "#e2663a", "#9db1d8", "#d9a05a"];
+    // Stands: four raked banks of crowd with banner boards in
+    // front, each bank capped with a dark roof-lip rail along its
+    // top edge so the structure reads finished.
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x1a2138, roughness: 0.9 });
     const stand = (x, z, rotY, len) => {
       const group = new THREE.Group();
       const bank = new THREE.Mesh(
         new THREE.BoxGeometry(len, 9, 10),
-        new THREE.MeshStandardMaterial({ map: crowdTexture("#2b3350", flecks), roughness: 1 })
+        new THREE.MeshStandardMaterial({ map: crowdTexture("#232a44"), roughness: 1 })
       );
       bank.position.y = 4.5;
       bank.rotation.x = 0.42;
       group.add(bank);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.7, 0.7), railMat);
+      rail.position.set(0, 10.6, -2.7);
+      group.add(rail);
       group.position.set(x, 0, z);
       group.rotation.y = rotY;
       scene.add(group);

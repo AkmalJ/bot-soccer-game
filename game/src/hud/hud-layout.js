@@ -80,7 +80,7 @@
     const cdOuter = el("div", "bar-outer cd", skillBox);
     const cdFill = el("div", "bar-fill cd-fill", cdOuter);
     const skillBlurb = el("div", "skill-blurb", skillBox, "");
-    el("div", "controls-line", skillBox, "WASD MOVE • SHIFT SPRINT • J PASS • K SHOOT (HOLD) • L SKILL • SPACE SWITCH / TACKLE");
+    el("div", "controls-line", skillBox, "MOUSE AIM • CLICK PASS • HOLD CLICK + RELEASE TO SHOOT • RIGHT-CLICK SKILL • WASD / ARROWS MOVE • SHIFT SPRINT • SPACE SWITCH / TACKLE • J / K / L ALSO WORK");
 
     // Bottom centre: shot charge + the teaching strip.
     const chargeWrap = el("div", "charge-wrap", root);

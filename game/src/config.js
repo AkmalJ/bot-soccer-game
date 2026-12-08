@@ -46,10 +46,13 @@
     passesPerBlaze: 5,
     blazeMeterMax: 100,
 
-    // Camera: the wide chase view behind the active player.
-    chaseDistance: 13.5,
-    chaseHeight: 8.2, // about a 35-degree look-down on the carrier
-    chaseLookAhead: 7.5,
+    // Camera: the chase view behind the active player. v18 pulled
+    // it ~26% closer (13.5 -> 10.0, height 8.2 -> 6.6) — the wide
+    // framing read as zoomed-out on a PC monitor; the look-down
+    // stays about 35 degrees.
+    chaseDistance: 10.0,
+    chaseHeight: 6.6, // about a 35-degree look-down on the carrier
+    chaseLookAhead: 6.0,
   };
 
   window.Blitz = window.Blitz || {};
