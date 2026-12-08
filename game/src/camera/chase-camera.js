@@ -2,7 +2,7 @@
 // it rides behind whoever is live, high enough to look down at about
 // 35 degrees, so the carrier is big in the foreground and five or six
 // other players and the ball still read around him — the Flash Peak
-// feel, widened just enough to show a 4v4. On the title screen it
+// feel, widened just enough to show a 6v6. On the title screen it
 // holds the low wide view from behind a goal; at a goal it swings to
 // the scorer; at full time it pulls back over the whole arena.
 (function () {

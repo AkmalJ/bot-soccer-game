@@ -1,60 +1,142 @@
-// player-models.js — the footballers: low, readable figures built from
-// boxes and cylinders in team kits, with a swinging run cycle, a lean
-// into the run, a soft blob shadow so they sit on the grass, a gold
-// marker over the captain and a dive pose for the keepers.
+// player-models.js — the footballers: low-poly humanoids with real
+// proportions (head about a sixth of the height), built from smooth
+// primitives — sphere heads with a hair style per player, tapered
+// jersey torsos with the number on the back, articulated arms and
+// legs that swing through a run cycle, socks and boots — lit and
+// shaded like the rest of the v3 scene, with a soft blob shadow under
+// the real cast shadow, a gold marker over the captain and a dive
+// pose for the keepers.
 (function () {
   "use strict";
 
+  // Per-player identity that is not in the roster: a hair style and
+  // colour hashed from the player's id, so Raka never looks like
+  // Bima and the two keepers differ too. All of it is drawn from
+  // primitives and small canvases made here — no outside model.
+  const HAIR_COLOURS = [0x17110b, 0x2b1a0e, 0x4a2c14, 0x0d0d0f, 0x8a6a30, 0x3a3a40];
+  function idHash(id) {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+  function numberTexture(number) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const g = canvas.getContext("2d");
+    g.clearRect(0, 0, 128, 128);
+    g.fillStyle = "#ffffff";
+    g.font = "900 84px Arial, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(String(number), 64, 70);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.encoding = THREE.sRGBEncoding;
+    return texture;
+  }
+
   function makePlayerFigure(team, rosterEntry, skinTone) {
     const group = new THREE.Group();
-    const kit = new THREE.MeshLambertMaterial({ color: team.kit });
-    const trim = new THREE.MeshLambertMaterial({ color: team.kitTrim });
-    const skin = new THREE.MeshLambertMaterial({ color: skinTone });
-    const dark = new THREE.MeshLambertMaterial({ color: 0x1d2230 });
+    const hash = idHash(rosterEntry.id || rosterEntry.name || "x");
+    const kit = new THREE.MeshStandardMaterial({ color: team.kit, roughness: 0.85 });
+    const trim = new THREE.MeshStandardMaterial({ color: team.kitTrim, roughness: 0.8 });
+    const skin = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.6 });
+    const shortsMat = new THREE.MeshStandardMaterial({ color: 0x232733, roughness: 0.9 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x191d26, roughness: 0.55 });
+    const hairMat = new THREE.MeshStandardMaterial({
+      color: HAIR_COLOURS[hash % HAIR_COLOURS.length], roughness: 0.5,
+    });
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.05, 0.5), kit);
-    torso.position.y = 1.62;
-    group.add(torso);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.22, 0.52), trim);
-    stripe.position.y = 1.78;
-    group.add(stripe);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), skin);
-    head.position.y = 2.42;
-    group.add(head);
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 8, 0, Math.PI * 2, 0, 1.9), dark);
-    hair.position.y = 2.47;
-    group.add(hair);
+    const add = (mesh, parent) => {
+      mesh.castShadow = true;
+      (parent || group).add(mesh);
+      return mesh;
+    };
 
+    // Pelvis and torso: tapered cylinders read as a clothed body
+    // where the old flat box read as a crate. The jersey carries a
+    // trim hem and collar, and the player's number on the back.
+    const pelvis = add(new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.30, 0.22, 14), shortsMat));
+    pelvis.position.y = 1.14;
+    const torso = add(new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.285, 0.72, 16), kit));
+    torso.position.y = 1.61;
+    const hem = add(new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.295, 0.07, 16), trim));
+    hem.position.y = 1.29;
+    const shoulders = add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), kit));
+    shoulders.scale.set(1.95, 0.62, 0.95);
+    shoulders.position.y = 1.97;
+    const collar = add(new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.14, 0.06, 12), trim));
+    collar.position.y = 1.99;
+    const number = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.32, 0.32),
+      new THREE.MeshStandardMaterial({
+        map: numberTexture(rosterEntry.number || 0),
+        transparent: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1,
+      })
+    );
+    number.position.set(0, 1.66, -0.272);
+    number.rotation.y = Math.PI;
+    group.add(number);
+
+    // Neck and head: a sphere skull, slightly oval, with the hair
+    // style this player's hash deals him — a plain cap, a mohawk, a
+    // bun, or a flat top.
+    const neck = add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.1, 10), skin));
+    neck.position.y = 2.06;
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 2.10;
+    group.add(headGroup);
+    const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.195, 18, 14), skin), headGroup);
+    head.scale.set(0.92, 1.05, 0.98);
+    head.position.y = 0.16;
+    const style = hash % 4;
+    const capTheta = [0.55, 0.38, 0.5, 0.45][style] * Math.PI;
+    const cap = add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.203, 18, 10, 0, Math.PI * 2, 0, capTheta), hairMat), headGroup);
+    cap.scale.set(0.94, 1.06, 1.0);
+    cap.position.y = 0.175;
+    if (style === 1) {
+      const hawk = add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, 0.32), hairMat), headGroup);
+      hawk.position.set(0, 0.375, -0.01);
+    } else if (style === 2) {
+      const bun = add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), hairMat), headGroup);
+      bun.position.set(0, 0.31, -0.15);
+    } else if (style === 3) {
+      const flat = add(new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.2, 0.07, 14), hairMat), headGroup);
+      flat.position.y = 0.35;
+    }
+
+    // Legs pivot at the hip: shorts over the thigh, skin below the
+    // shorts, then the team sock with its white band and a dark boot.
     const makeLeg = (side) => {
       const leg = new THREE.Group();
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.62), dark);
-      thigh.position.y = -0.31;
-      leg.add(thigh);
-      const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.09, 0.5), kit);
-      sock.position.y = -0.82;
-      leg.add(sock);
-      // A trim ring at the top of the sock and a dark boot box at the
-      // bottom: two cheap contrasts that make the legs read as kit,
-      // not as plain cylinders, at screenshot distance.
-      const sockTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.09), trim);
-      sockTrim.position.y = -0.60;
-      leg.add(sockTrim);
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.44), dark);
-      boot.position.set(0, -1.08, 0.07);
-      leg.add(boot);
-      leg.position.set(0.24 * side, 1.12, 0);
+      const shorts = add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.3, 12), shortsMat), leg);
+      shorts.position.y = -0.15;
+      const thigh = add(new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.088, 0.26, 12), skin), leg);
+      thigh.position.y = -0.43;
+      const sock = add(new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, 0.36, 12), kit), leg);
+      sock.position.y = -0.74;
+      const band = add(new THREE.Mesh(new THREE.CylinderGeometry(0.093, 0.093, 0.07, 12), trim), leg);
+      band.position.y = -0.60;
+      const boot = add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.4), dark), leg);
+      boot.position.set(0, -0.97, 0.07);
+      leg.position.set(0.17 * side, 1.03, 0);
       group.add(leg);
       return leg;
     };
+    // Arms pivot at the shoulder: a jersey sleeve on the upper arm,
+    // a skin forearm and a hand sphere below it.
     const makeArm = (side) => {
       const arm = new THREE.Group();
-      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.78), skin);
-      limb.position.y = -0.36;
-      arm.add(limb);
-      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.3), kit);
-      sleeve.position.y = -0.13;
-      arm.add(sleeve);
-      arm.position.set(0.56 * side, 2.05, 0);
+      const upper = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.2, 4, 10), kit), arm);
+      upper.position.y = -0.16;
+      const fore = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.2, 4, 10), skin), arm);
+      fore.position.y = -0.44;
+      const hand = add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), skin), arm);
+      hand.position.y = -0.61;
+      arm.position.set(0.335 * side, 1.95, 0);
+      arm.rotation.z = -0.10 * side;
       group.add(arm);
       return arm;
     };
@@ -63,10 +145,11 @@
     const armL = makeArm(-1);
     const armR = makeArm(1);
 
-    // A flat dark ellipse under the boots reads as a shadow at speed.
+    // A soft ellipse under the boots grounds the figure between the
+    // real shadow's frames; the cast shadow does most of the work.
     const blob = new THREE.Mesh(
-      new THREE.CircleGeometry(0.85, 16),
-      new THREE.MeshBasicMaterial({ color: 0x06350f, transparent: true, opacity: 0.35 })
+      new THREE.CircleGeometry(0.8, 16),
+      new THREE.MeshBasicMaterial({ color: 0x0a2e12, transparent: true, opacity: 0.2 })
     );
     blob.rotation.x = -Math.PI / 2;
     blob.position.y = 0.03;
@@ -80,7 +163,7 @@
       new THREE.MeshBasicMaterial({ color: 0xffd23e })
     );
     tri.rotation.x = Math.PI;
-    tri.position.y = 3.25;
+    tri.position.y = 2.98;
     marker.add(tri);
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 1.18, 28),
@@ -120,32 +203,47 @@
     return figure;
   }
 
-  // The ball: a white sphere with hand-drawn dark panels, plus its own
-  // blob shadow, and the fire trail a Blaze Shot leaves behind it.
+  // The ball: a white sphere with proper pentagon panels drawn on
+  // its texture, plus its own blob shadow under its cast shadow, and
+  // the fire trail a Blaze Shot leaves behind it.
   function makeBall() {
     const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 64;
+    canvas.width = 256;
+    canvas.height = 128;
     const g = canvas.getContext("2d");
-    g.fillStyle = "#f7f9fb";
-    g.fillRect(0, 0, 128, 64);
-    g.fillStyle = "#20242e";
-    const spots = [[16, 16], [48, 40], [80, 14], [112, 42], [32, 56], [96, 58], [64, 26], [0, 44]];
-    for (const [x, y] of spots) {
+    g.fillStyle = "#f8fafc";
+    g.fillRect(0, 0, 256, 128);
+    const pentagon = (cx, cy, r) => {
       g.beginPath();
-      g.arc(x, y, 8, 0, Math.PI * 2);
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.closePath();
       g.fill();
+    };
+    g.strokeStyle = "rgba(90,100,115,0.35)";
+    g.lineWidth = 1.5;
+    for (let x = 0; x <= 256; x += 64) {
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke();
     }
+    g.fillStyle = "#20242e";
+    const spots = [[32, 32], [96, 80], [160, 28], [224, 84], [64, 112], [192, 116], [128, 52], [0, 88], [256, 88]];
+    for (const [x, y] of spots) pentagon(x, y, 15);
     const texture = new THREE.CanvasTexture(canvas);
+    texture.encoding = THREE.sRGBEncoding;
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(window.Blitz.CONFIG.ballRadius, 18, 14),
-      new THREE.MeshLambertMaterial({ map: texture })
+      new THREE.MeshStandardMaterial({ map: texture, roughness: 0.45 })
     );
+    ball.castShadow = true;
     const group = new THREE.Group();
     group.add(ball);
     const blob = new THREE.Mesh(
       new THREE.CircleGeometry(0.5, 14),
-      new THREE.MeshBasicMaterial({ color: 0x06350f, transparent: true, opacity: 0.3 })
+      new THREE.MeshBasicMaterial({ color: 0x0a2e12, transparent: true, opacity: 0.26 })
     );
     blob.rotation.x = -Math.PI / 2;
     group.add(blob);

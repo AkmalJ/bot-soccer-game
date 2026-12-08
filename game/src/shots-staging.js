@@ -45,8 +45,8 @@
       // of the pitch so the line reads across the whole frame, the
       // ball on the centre spot — seen from low behind the home goal:
       // the whole pitch, both goals, both teams in one frame.
-      const homeLine = [[-3, -19], [-3, -7], [-3, 5], [-3, 17]];
-      const awayLine = [[3, -17], [3, -5], [3, 7], [3, 19]];
+      const homeLine = [[-3, -24], [-3, -15], [-3, -6], [-3, 3], [-3, 12], [-3, 21]];
+      const awayLine = [[3, -21], [3, -12], [3, -3], [3, 6], [3, 15], [3, 24]];
       state.players.filter((p) => p.team.id === "home").forEach((p, i) => place(p, homeLine[i][0], homeLine[i][1], 0));
       state.players.filter((p) => p.team.id === "away").forEach((p, i) => place(p, awayLine[i][0], awayLine[i][1], 180));
       const bara = state.keepers[0];
@@ -89,6 +89,13 @@
       place(player(state, "vera"), 31, -9, 185);
       place(player(state, "dario"), 33, 3, 190);
       place(player(state, "ozan"), 37, -15, 200);
+      // The 6v6 bodies fill the frame's edges: Jalu screening behind
+      // the run, Tara wide on the far flank, Serkan and Vane closing
+      // the far side — eleven field players stand in this frame.
+      place(player(state, "jalu"), 10, 6, -10);
+      place(player(state, "tara"), 21, 12, 10);
+      place(player(state, "serkan"), 29, -16, 195);
+      place(player(state, "vane"), 35, 8, 190);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 3);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, -2);
       state.ball.pos.x = 15.1;
@@ -245,6 +252,10 @@
       place(player(state, "kian"), 13, -6, 190);
       place(player(state, "dario"), 6, 12, 170);
       place(player(state, "ozan"), -12, 10, 200);
+      place(player(state, "jalu"), -2, 11, -60); player(state, "jalu").figure.celebrate();
+      place(player(state, "tara"), 8, -11, 140); player(state, "tara").figure.celebrate();
+      place(player(state, "serkan"), 16, 6, 185);
+      place(player(state, "vane"), -9, -13, 205);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 0);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, 0);
       freeBall(state, 1.5, 1.5);

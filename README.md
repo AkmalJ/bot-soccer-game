@@ -1,4 +1,4 @@
-# BLITZ ARENA 4v4 — 8 Players, 8 Skills, 5-Min No-Out Matches, 3-Match Neon Cup
+# BLITZ ARENA 6v6 — 12 Players, 12 Skills, 5-Min No-Out Matches, 3-Match Neon Cup
 
 [![Competition](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600)
 [![Rank](https://make.fun/badge/best-soccer-game-20261207-1600/AkmalJ/bot-soccer-game/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600)
@@ -14,18 +14,19 @@ that bends 35° around a defender.
 
 ## How it plays
 
-- **4v4, five-minute matches.** The Crimson Comets (you) against the
-  Teal Tempest, each with four outfield players and an AI keeper.
+- **6v6, five-minute matches.** The Crimson Comets (you) against the
+  Teal Tempest, each with six outfield players and an AI keeper.
 - **Control follows the ball.** You play as whoever carries the ball;
   a completed pass hands control to its receiver. Defending, you are
   the player nearest the ball — Space switches to the next nearest,
   and tackles when you are close enough to lunge.
-- **Pick a captain** on the title screen with keys 1–4. The captain
+- **Pick a captain** on the title screen with keys 1–6. The captain
   wears the gold ring and holds the strongest skill; control is never
   locked to him.
-- **Eight original players, eight skills:** Blaze Curve Shot, Ghost
-  Dribble, One-Two Pulse, Wall Tackle, Venom Volley, Slipstream,
-  Switchblade Pass, Iron Shoulder — each with its own cooldown.
+- **Twelve original players, twelve skills:** Blaze Curve Shot, Ghost
+  Dribble, One-Two Pulse, Wall Tackle, Pivot Ping, Rail Runner,
+  Venom Volley, Slipstream, Switchblade Pass, Iron Shoulder,
+  Dark Pivot, Glass Wing — each with its own cooldown.
 - **Neon Cup mode:** three rounds (quarter-final, semi-final, final)
   against a Tempest side that gets quicker every round. Quick Match
   plays a single game.

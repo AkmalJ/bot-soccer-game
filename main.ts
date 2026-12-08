@@ -1,4 +1,4 @@
-// BLITZ ARENA 4v4 — hand-in program for the make.fun soccer bounty.
+// BLITZ ARENA 6v6 — hand-in program for the make.fun soccer bounty.
 //
 // What this program does, in plain terms: it takes the finished game in
 // game/ and the four screenshots in screenshots/, copies both into the

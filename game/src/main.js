@@ -14,6 +14,11 @@
   // ---------- scene ----------
   const container = document.getElementById("scene");
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   container.appendChild(renderer.domElement);
@@ -58,7 +63,7 @@
     team.players.forEach((entry, i) => players.push(makePlayer(team, entry, team.skinTones[i])));
   }
   const keepers = [B.HOME_TEAM, B.AWAY_TEAM].map((team) => {
-    const figure = B.makePlayerFigure(team, team.keeper, 0xe8b98d);
+    const figure = B.makePlayerFigure(team, team.keeper, team.skinTones[team.id === "home" ? 2 : 1]);
     scene.add(figure.group);
     return B.makeKeeper(team, team.keeper, figure);
   });
@@ -527,11 +532,11 @@
     renderer.render(scene, camera);
   }
 
-  // Captain selection keys (title screen): 1-4 pick a Comet starter.
+  // Captain selection keys (title screen): 1-6 pick a Comet starter.
   window.addEventListener("keydown", (event) => {
     audio.start();
     if (state.phase !== "title") return;
-    const idx = ["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(event.code);
+    const idx = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6"].indexOf(event.code);
     if (idx >= 0) {
       const pick = players.filter((p) => p.team.id === "home")[idx];
       if (pick) {

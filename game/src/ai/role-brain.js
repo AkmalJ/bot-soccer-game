@@ -3,7 +3,7 @@
 // its formation shape pushed up toward the goal it attacks and the
 // wide players offer a lane; defending, the two nearest players press
 // the carrier and the rest fall back toward their own goal. This is
-// what makes a move look shaped rather than eight men chasing a ball.
+// what makes a move look shaped rather than a crowd chasing a ball.
 (function () {
   "use strict";
   const C = window.Blitz.CONFIG;
@@ -19,8 +19,10 @@
     const shiftX = state.ball.pos.x * 0.32;
     let x = spot.x * dir + shiftX;
     let z = spot.z * (player.team.id === "home" ? 1 : -1) + state.ball.pos.z * 0.18;
-    // Defenders hold a line in front of their own goal.
+    // Defenders hold a line in front of their own goal, and the
+    // defensive midfielder screens a few metres in front of them.
     if (player.roster.role === "CB") x = Math.min(x * dir, 34) * dir;
+    if (player.roster.role === "DM") x = Math.min(x * dir, 24) * dir;
     // Keep everyone inside the walls with a margin for their boots.
     x = Math.max(-C.wallX + 2.5, Math.min(C.wallX - 2.5, x));
     z = Math.max(-C.wallZ + 2.5, Math.min(C.wallZ - 2.5, z));

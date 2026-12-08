@@ -1,7 +1,9 @@
-// stadium-scene.js — the rooftop arena itself: a striped pitch with
-// painted areas, two goals with nets, glowing ricochet walls, stands of
-// crowd on all four sides, sponsor banners, floodlight pylons, and the
-// coastal city at sunset behind it all (skyline, sea, a low sun).
+// stadium-scene.js — the rooftop arena itself: a natural-grass pitch
+// with painted areas, two goals with nets, glowing ricochet walls,
+// stands of crowd on all four sides, sponsor banners, floodlight
+// pylons with a soft glow, and the coastal city at sunset behind it
+// all — a gradient dusk sky, towers with lit windows, the sea, a low
+// sun. Warm directional sunlight throws soft shadows across it.
 // Everything is built from Three.js geometry and canvas textures made
 // here, so the game loads no image from anywhere else.
 (function () {
@@ -14,81 +16,93 @@
     canvas.height = height;
     draw(canvas.getContext("2d"), width, height);
     const texture = new THREE.CanvasTexture(canvas);
-    texture.anisotropy = 4;
+    texture.anisotropy = 8;
+    texture.encoding = THREE.sRGBEncoding;
     return texture;
   }
 
-  // The pitch: mowing stripes, a border apron, and every line a real
-  // pitch carries — halfway, centre circle, boxes, spots and arcs.
+  // The pitch: mowing stripes in a deep, natural grass green, a fine
+  // grain over the whole surface, worn patches where the play lives,
+  // and every line a real pitch carries — halfway, centre circle,
+  // boxes, spots and arcs — in a slightly off-white paint.
   function pitchTexture() {
-    return canvasTexture(1024, 640, (g, w, h) => {
+    return canvasTexture(2048, 1280, (g, w, h) => {
       const stripeW = w / 12;
       for (let i = 0; i < 12; i++) {
-        g.fillStyle = i % 2 ? "#2e9e4f" : "#35b558";
+        g.fillStyle = i % 2 ? "#2c6631" : "#317038";
         g.fillRect(i * stripeW, 0, stripeW, h);
       }
       // No real pitch is two flat greens: each mowing stripe gets its
-      // own slight tint shift, then a seeded speckle of light and dark
-      // flecks and a few worn patches go over the whole surface. The
-      // seed is fixed, so every load paints the same grass. The white
-      // lines are drawn after this, so they stay crisp on top.
+      // own slight tint shift, then a fine seeded grain of light and
+      // dark flecks goes over the whole surface. The seed is fixed,
+      // so every load paints the same grass. The white lines are
+      // drawn after this, so they stay crisp on top.
       const rnd = window.Blitz.makeRandom(20261208);
       for (let i = 0; i < 12; i++) {
-        const lift = rnd.range(-7, 9);
+        const lift = rnd.range(-5, 6);
         g.fillStyle = lift >= 0
           ? `rgba(255,255,220,${(lift / 255).toFixed(3)})`
           : `rgba(6,40,14,${(-lift / 255).toFixed(3)})`;
         g.fillRect(i * stripeW, 0, stripeW, h);
       }
-      for (let i = 0; i < 5200; i++) {
+      for (let i = 0; i < 24000; i++) {
         const light = rnd.chance(0.5);
         g.fillStyle = light
-          ? `rgba(230,255,215,${rnd.range(0.04, 0.11).toFixed(3)})`
-          : `rgba(8,45,16,${rnd.range(0.04, 0.12).toFixed(3)})`;
+          ? `rgba(225,250,205,${rnd.range(0.05, 0.12).toFixed(3)})`
+          : `rgba(8,42,15,${rnd.range(0.05, 0.13).toFixed(3)})`;
         g.fillRect(rnd.next() * w, rnd.next() * h, rnd.range(1.5, 3.5), rnd.range(1.5, 3.5));
-      }
-      for (let i = 0; i < 14; i++) {
-        const x = rnd.next() * w;
-        const y = rnd.next() * h;
-        const r = rnd.range(18, 52);
-        const patch = g.createRadialGradient(x, y, 2, x, y, r);
-        patch.addColorStop(0, `rgba(112,96,52,${rnd.range(0.05, 0.12).toFixed(3)})`);
-        patch.addColorStop(1, "rgba(112,96,52,0)");
-        g.fillStyle = patch;
-        g.beginPath();
-        g.arc(x, y, r, 0, Math.PI * 2);
-        g.fill();
       }
       const sx = w / (C.pitchLength + 16);
       const sz = h / (C.pitchWidth + 16);
       const px = (x) => (x + (C.pitchLength + 16) / 2) * sx;
       const pz = (z) => (z + (C.pitchWidth + 16) / 2) * sz;
-      g.strokeStyle = "rgba(255,255,255,0.92)";
-      g.lineWidth = 3;
+      const wear = (x, y, r, alpha) => {
+        const patch = g.createRadialGradient(x, y, 2, x, y, r);
+        patch.addColorStop(0, `rgba(112,96,52,${alpha})`);
+        patch.addColorStop(1, "rgba(112,96,52,0)");
+        g.fillStyle = patch;
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+      };
+      for (let i = 0; i < 10; i++) {
+        wear(rnd.next() * w, rnd.next() * h, rnd.range(30, 80), rnd.range(0.04, 0.09).toFixed(3));
+      }
+      // The ground wears where the game lives: the centre spot and
+      // the two penalty spots.
+      wear(px(0), pz(0), 110, 0.13);
+      wear(px(-37), pz(0), 70, 0.08);
+      wear(px(37), pz(0), 70, 0.08);
+      g.strokeStyle = "rgba(246,246,240,0.92)";
+      g.lineWidth = 5;
       g.strokeRect(px(-C.pitchLength / 2), pz(-C.pitchWidth / 2), C.pitchLength * sx, C.pitchWidth * sz);
       g.beginPath(); g.moveTo(px(0), pz(-C.pitchWidth / 2)); g.lineTo(px(0), pz(C.pitchWidth / 2)); g.stroke();
       g.beginPath(); g.arc(px(0), pz(0), 9.15 * sx, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = "#ffffff";
-      g.beginPath(); g.arc(px(0), pz(0), 4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#f6f6f0";
+      g.beginPath(); g.arc(px(0), pz(0), 6, 0, Math.PI * 2); g.fill();
       for (const side of [-1, 1]) {
         const gx = side * (C.pitchLength / 2);
         g.strokeRect(px(Math.min(gx, gx - side * 16.5)), pz(-20.2), 16.5 * sx, 40.4 * sz);
         g.strokeRect(px(Math.min(gx, gx - side * 5.5)), pz(-9.2), 5.5 * sx, 18.4 * sz);
-        g.beginPath(); g.arc(px(gx - side * 11), pz(0), 4, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(px(gx - side * 11), pz(0), 6, 0, Math.PI * 2); g.fill();
       }
     });
   }
 
+  // The crowd: thousands of small, muted flecks — people at dusk
+  // distance, not confetti.
   function crowdTexture(base, fleck) {
     return canvasTexture(512, 128, (g, w, h) => {
       g.fillStyle = base;
       g.fillRect(0, 0, w, h);
       const rnd = window.Blitz.makeRandom(base.length * 977 + w);
-      for (let i = 0; i < 4200; i++) {
+      for (let i = 0; i < 3800; i++) {
         g.fillStyle = fleck[Math.floor(rnd.next() * fleck.length)];
-        const s = rnd.range(2.5, 4.5);
+        g.globalAlpha = rnd.range(0.7, 1);
+        const s = rnd.range(2, 3.8);
         g.fillRect(rnd.next() * w, rnd.next() * h, s, s);
       }
+      g.globalAlpha = 1;
     });
   }
 
@@ -116,12 +130,63 @@
     });
   }
 
+  // A tower facade: dark concrete with a scatter of lit windows,
+  // warm and cool, so the skyline reads as a city at dusk.
+  function facadeTexture() {
+    return canvasTexture(128, 256, (g, w, h) => {
+      g.fillStyle = "#161d33";
+      g.fillRect(0, 0, w, h);
+      const rnd = window.Blitz.makeRandom(977351);
+      for (let y = 10; y < h - 8; y += 14) {
+        for (let x = 8; x < w - 8; x += 16) {
+          if (!rnd.chance(0.34)) continue;
+          g.fillStyle = rnd.chance(0.75)
+            ? `rgba(255,217,160,${rnd.range(0.5, 0.95).toFixed(2)})`
+            : `rgba(188,211,255,${rnd.range(0.4, 0.8).toFixed(2)})`;
+          g.fillRect(x, y, 7, 8);
+        }
+      }
+    });
+  }
+
+  // The dusk sky: a vertical gradient painted once on a tall canvas
+  // and wrapped around the scene on a back-side sphere — deep purple
+  // up high, a warm orange horizon where the sun goes down.
+  function skyTexture() {
+    return canvasTexture(32, 512, (g, w, h) => {
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#1d1236");
+      grad.addColorStop(0.45, "#3c1f52");
+      grad.addColorStop(0.68, "#7a2f4d");
+      grad.addColorStop(0.84, "#c65a2e");
+      grad.addColorStop(0.94, "#eda354");
+      grad.addColorStop(1, "#f7b955");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+    });
+  }
+
+  function glowTexture() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const g = canvas.getContext("2d");
+    const grad = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    grad.addColorStop(0, "rgba(255,240,200,0.9)");
+    grad.addColorStop(0.4, "rgba(255,220,150,0.35)");
+    grad.addColorStop(1, "rgba(255,210,130,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(canvas);
+  }
+
   function buildGoal(sign) {
     const goal = new THREE.Group();
-    const postMat = new THREE.MeshBasicMaterial({ color: 0xf5f7fa });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.4 });
     const post = (x, y, z, sx, sy, sz) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), postMat);
       mesh.position.set(x, y, z);
+      mesh.castShadow = true;
       goal.add(mesh);
     };
     const gx = sign * C.goalLineX;
@@ -144,28 +209,46 @@
   }
 
   function buildStadium(scene, random) {
-    scene.background = new THREE.Color(0x38224f);
-    scene.fog = new THREE.Fog(0x3a2350, 280, 640);
+    scene.background = new THREE.Color(0x2a1844);
+    scene.fog = new THREE.Fog(0x3a2148, 300, 700);
 
-    const hemi = new THREE.HemisphereLight(0xffd9a0, 0x2a3c58, 1.12);
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(760, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false })
+    );
+    scene.add(sky);
+
+    const hemi = new THREE.HemisphereLight(0xffd9a8, 0x2e4258, 0.92);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffb36b, 1.28);
+    const sun = new THREE.DirectionalLight(0xffab5e, 1.55);
     sun.position.set(-120, 70, -80);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -75;
+    sun.shadow.camera.right = 75;
+    sun.shadow.camera.top = 60;
+    sun.shadow.camera.bottom = -60;
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = 400;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.02;
     scene.add(sun);
 
     // The pitch slab and its apron.
     const pitch = new THREE.Mesh(
       new THREE.PlaneGeometry(C.pitchLength + 16, C.pitchWidth + 16),
-      new THREE.MeshLambertMaterial({ map: pitchTexture() })
+      new THREE.MeshStandardMaterial({ map: pitchTexture(), roughness: 1 })
     );
     pitch.rotation.x = -Math.PI / 2;
+    pitch.receiveShadow = true;
     scene.add(pitch);
     const apron = new THREE.Mesh(
       new THREE.PlaneGeometry(150, 104),
-      new THREE.MeshLambertMaterial({ color: 0x27324a })
+      new THREE.MeshStandardMaterial({ color: 0x20283a, roughness: 1 })
     );
     apron.rotation.x = -Math.PI / 2;
     apron.position.y = -0.06;
+    apron.receiveShadow = true;
     scene.add(apron);
 
     scene.add(buildGoal(1));
@@ -174,8 +257,8 @@
     // Ricochet walls: low translucent rails with a neon top edge. The
     // bounce marker is a glowing disc the physics moves to the last
     // wall the ball struck, fading over a second.
-    const wallMat = new THREE.MeshBasicMaterial({ color: 0x37e0c8, transparent: true, opacity: 0.16 });
-    const edgeMat = new THREE.MeshBasicMaterial({ color: 0x7dfce9 });
+    const wallMat = new THREE.MeshBasicMaterial({ color: 0x37e0c8, transparent: true, opacity: 0.15 });
+    const edgeMat = new THREE.MeshBasicMaterial({ color: 0x6fe8d4 });
     const wallPieces = [];
     const addWall = (x, z, len, alongX) => {
       const geo = alongX ? new THREE.BoxGeometry(len, 1.5, 0.4) : new THREE.BoxGeometry(0.4, 1.5, len);
@@ -203,12 +286,12 @@
     scene.add(bounceMark);
 
     // Stands: four raked banks of crowd with banner boards in front.
-    const flecks = ["#ffd23e", "#f2f5f7", "#ff7a59", "#7dfce9", "#e8b98d", "#34558b"];
+    const flecks = ["#c9a86a", "#d8d3c8", "#b0764f", "#5f7f8c", "#a8552f", "#6b7a99", "#8a5a34"];
     const stand = (x, z, rotY, len) => {
       const group = new THREE.Group();
       const bank = new THREE.Mesh(
         new THREE.BoxGeometry(len, 9, 10),
-        new THREE.MeshLambertMaterial({ map: crowdTexture("#26314d", flecks) })
+        new THREE.MeshStandardMaterial({ map: crowdTexture("#232c44", flecks), roughness: 1 })
       );
       bank.position.y = 4.5;
       bank.rotation.x = 0.42;
@@ -223,10 +306,10 @@
     stand(72, 0, -Math.PI / 2, 104);
 
     const banners = [
-      ["BLITZ ARENA", "#7a1020", "#ffd23e", 0, -40.6, 0],
-      ["RICOCHET FOOTBALL", "#0b4f4a", "#7dfce9", 0, 40.6, Math.PI],
-      ["CRIMSON COMETS", "#7a1020", "#ffffff", -66.5, 0, Math.PI / 2],
-      ["TEAL TEMPEST", "#0b4f4a", "#ffffff", 66.5, 0, -Math.PI / 2],
+      ["BLITZ ARENA", "#6e1420", "#e8c35a", 0, -40.6, 0],
+      ["RICOCHET FOOTBALL", "#0d4a44", "#8fd8cc", 0, 40.6, Math.PI],
+      ["CRIMSON COMETS", "#6e1420", "#eef1f4", -66.5, 0, Math.PI / 2],
+      ["TEAL TEMPEST", "#0d4a44", "#eef1f4", 66.5, 0, -Math.PI / 2],
     ];
     for (const [text, bg, fg, x, z, rotY] of banners) {
       const board = new THREE.Mesh(
@@ -238,9 +321,11 @@
       scene.add(board);
     }
 
-    // Floodlight pylons at the corners.
-    const pylonMat = new THREE.MeshLambertMaterial({ color: 0x39445c });
+    // Floodlight pylons at the corners, each head wrapped in a soft
+    // glow sprite so the lamps bloom a little against the dusk.
+    const pylonMat = new THREE.MeshStandardMaterial({ color: 0x39445c, roughness: 0.8 });
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff6d8 });
+    const lampGlow = glowTexture();
     for (const px of [-62, 62]) {
       for (const pz of [-40, 40]) {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 26), pylonMat);
@@ -250,6 +335,13 @@
         head.position.set(px, 26.5, pz);
         head.lookAt(0, 0, 0);
         scene.add(head);
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: lampGlow, transparent: true, opacity: 0.45,
+          blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+        }));
+        glow.scale.setScalar(13);
+        glow.position.set(px, 26.5, pz);
+        scene.add(glow);
         const light = new THREE.PointLight(0xffe9b8, 0.38, 160);
         light.position.set(px, 25, pz);
         scene.add(light);
@@ -258,7 +350,7 @@
 
     // The city and the sea behind the stands: dark towers with lit
     // windows, a band of water, and the sun going down over it.
-    const cityMat = new THREE.MeshLambertMaterial({ color: 0x1c2440 });
+    const cityMat = new THREE.MeshStandardMaterial({ map: facadeTexture(), roughness: 0.95 });
     for (let i = 0; i < 26; i++) {
       const hgt = random.range(10, 34);
       const tower = new THREE.Mesh(new THREE.BoxGeometry(random.range(6, 11), hgt, 6), cityMat);
@@ -268,20 +360,20 @@
     }
     const sea = new THREE.Mesh(
       new THREE.PlaneGeometry(700, 260),
-      new THREE.MeshLambertMaterial({ color: 0x27506e })
+      new THREE.MeshStandardMaterial({ color: 0x2a4a66, roughness: 0.35, metalness: 0.25 })
     );
     sea.rotation.x = -Math.PI / 2;
     sea.position.set(0, -1.4, -215);
     scene.add(sea);
     const sunDisc = new THREE.Mesh(
       new THREE.CircleGeometry(17, 32),
-      new THREE.MeshBasicMaterial({ color: 0xff9c41 })
+      new THREE.MeshBasicMaterial({ color: 0xff9c41, fog: false })
     );
     sunDisc.position.set(-150, 26, -235);
     scene.add(sunDisc);
     const sunGlow = new THREE.Mesh(
       new THREE.CircleGeometry(30, 32),
-      new THREE.MeshBasicMaterial({ color: 0xff7a30, transparent: true, opacity: 0.35 })
+      new THREE.MeshBasicMaterial({ color: 0xff7a30, transparent: true, opacity: 0.35, fog: false })
     );
     sunGlow.position.set(-150, 26, -236);
     scene.add(sunGlow);

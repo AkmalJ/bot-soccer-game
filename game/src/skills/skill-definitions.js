@@ -1,4 +1,4 @@
-// skill-definitions.js — what each of the eight skills does, in numbers
+// skill-definitions.js — what each of the twelve skills does, in numbers
 // the HUD can print: name, cooldown, duration and the size of its effect.
 // The match code reads these rows; it never invents a second set.
 (function () {
@@ -44,6 +44,26 @@
       name: "IRON SHOULDER", cooldown: 9, kind: "defend",
       blurb: "Shoulder charge 3m: wins the ball, no foul here",
       lungeDistance: 3.0,
+    },
+    pivotPing: {
+      name: "PIVOT PING", cooldown: 6, kind: "pass",
+      blurb: "Fast give-and-go from deep, marker stunned 0.6s",
+      stunSeconds: 0.6, returnDelay: 0.5,
+    },
+    railRunner: {
+      name: "RAIL RUNNER", cooldown: 9, kind: "dribble",
+      blurb: "+35% pace for 2.6s down the flank",
+      duration: 2.6, paceBoost: 0.35,
+    },
+    darkPivot: {
+      name: "DARK PIVOT", cooldown: 6, kind: "pass",
+      blurb: "Shielded turn and reverse pass, marker stunned 0.6s",
+      stunSeconds: 0.6, returnDelay: 0.5,
+    },
+    glassWing: {
+      name: "GLASS WING", cooldown: 9, kind: "dribble",
+      blurb: "+35% pace for 2.6s, untouchable on the wing",
+      duration: 2.6, paceBoost: 0.35,
     },
   };
 

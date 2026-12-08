@@ -17,7 +17,7 @@
     // Match shape.
     matchSeconds: 300, // a five-minute match, clock counts up
     goalCelebrationSeconds: 2.6, // pause on a goal before the kickoff
-    teamSize: 4, // four outfield players a side, plus an AI keeper
+    teamSize: 6, // six outfield players a side, plus an AI keeper
 
     // Movement.
     walkSpeed: 9.2,

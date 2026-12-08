@@ -139,8 +139,8 @@
 
   function buildTitle(root, api) {
     const screen = el("div", "overlay title-screen", root);
-    el("div", "game-title", screen, "BLITZ ARENA 4v4");
-    el("div", "game-sub", screen, "8 PLAYERS • 8 SKILLS • 5:00 MATCH • NO OUT, NO OFFSIDE — RICOCHET FOOTBALL ON A ROOFTOP");
+    el("div", "game-title", screen, "BLITZ ARENA 6v6");
+    el("div", "game-sub", screen, "12 PLAYERS • 12 SKILLS • 5:00 MATCH • NO OUT, NO OFFSIDE — RICOCHET FOOTBALL ON A ROOFTOP");
     const menu = el("div", "menu", screen);
     const cupItem = el("button", "menu-item", menu, "▶  NEON CUP — 3 ROUNDS TO THE TROPHY");
     const quickItem = el("button", "menu-item", menu, "▶  QUICK MATCH — ONE 5-MINUTE GAME");
@@ -150,7 +150,7 @@
       "HOW IT PLAYS — you control whoever carries the ball; a pass hands control to its receiver. " +
       "Defending, you are the man nearest the ball (SPACE switches / tackles). The walls keep the ball live: " +
       "bounce a shot in off them. Five passes in a row light the BLAZE SHOT, a curving fire shot. " +
-      "Pick your captain with 1-4 before kickoff — the captain's skill is the strongest on the pitch.");
+      "Pick your captain with 1-6 before kickoff — the captain's skill is the strongest on the pitch.");
     const strip = el("div", "starters-strip", screen);
     for (const p of B.HOME_TEAM.players) {
       const skill = B.SKILLS[p.skill];

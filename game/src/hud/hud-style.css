@@ -97,13 +97,13 @@ body { font-family: "Arial Black", Arial, sans-serif; color: #f2f5f7; }
   max-width: 760px; font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold;
   line-height: 1.55; color: #e8ecf2; background: rgba(12,14,30,0.78); border-radius: 10px; padding: 10px 16px;
 }
-.starters-strip { display: flex; gap: 10px; margin-top: 14px; }
+.starters-strip { display: flex; gap: 8px; margin-top: 14px; }
 .starter-card {
   background: rgba(12, 14, 30, 0.88); border: 2px solid #ff4757; border-radius: 10px;
-  padding: 8px 12px; width: 196px; text-align: left;
+  padding: 8px 10px; width: 152px; text-align: left;
 }
-.starter-name { font-size: 17px; color: #ffffff; }
-.starter-skill { font-size: 13px; color: #ffd23e; margin: 2px 0; }
+.starter-name { font-size: 15px; color: #ffffff; }
+.starter-skill { font-size: 12px; color: #ffd23e; margin: 2px 0; }
 .starter-cd { font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; color: #cfd6e4; line-height: 1.5; }
 .title-foot { margin-top: 12px; font-size: 12px; letter-spacing: 2px; color: #9aa5bd; }
 
