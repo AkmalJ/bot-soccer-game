@@ -316,7 +316,7 @@
     for (const [x, y] of spots) pentagon(x, y, 15);
     const texture = new THREE.CanvasTexture(canvas);
     texture.encoding = THREE.sRGBEncoding;
-    // The drawn ball uses the VISUAL radius (~40% wider than the
+    // The drawn ball uses the VISUAL radius (a touch wider than the
     // physics radius) and a faint emissive lift through its own
     // texture, so the white stays clean and the pentagon panels keep
     // their contrast even when the ball sits in a player's shadow.
@@ -331,7 +331,7 @@
     const group = new THREE.Group();
     group.add(ball);
     const blob = new THREE.Mesh(
-      new THREE.CircleGeometry(0.68, 14),
+      new THREE.CircleGeometry(0.56, 14),
       new THREE.MeshBasicMaterial({ color: 0x0a2e12, transparent: true, opacity: 0.3 })
     );
     blob.rotation.x = -Math.PI / 2;
@@ -360,10 +360,10 @@
         opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false,
       })
     );
-    ballHalo.scale.setScalar(2.6);
+    ballHalo.scale.setScalar(2.15);
     group.add(ballHalo);
     const ballRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.8, 0.97, 32),
+      new THREE.RingGeometry(0.66, 0.8, 32),
       new THREE.MeshBasicMaterial({
         color: 0xffffff, transparent: true, opacity: 0.9,
         side: THREE.DoubleSide, depthWrite: false,
@@ -376,9 +376,11 @@
     // Trail: the Blaze Shot's fire path. A THREE.Line is one pixel
     // wide and vanishes on a bright pitch, so the visible body of the
     // trail is a ribbon mesh — a triangle strip swept along the path,
-    // half a metre wide, additive orange — backed by fat glowing
-    // embers and a glow sprite riding at the ball's head.
-    const trailMax = 26;
+    // tapered and colour-graded per vertex (see the profile below) —
+    // backed by glowing embers and a glow sprite riding at the ball's
+    // head. The path holds enough samples that the band reads as one
+    // smooth sweep of fire, never as linked rectangular segments.
+    const trailMax = 48;
     const trailGeo = new THREE.BufferGeometry();
     trailGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 3), 3));
     const trail = new THREE.Line(
@@ -386,19 +388,54 @@
       new THREE.LineBasicMaterial({ color: 0xf55f00, transparent: true, opacity: 0.9 })
     );
     trail.visible = false;
-    const embers = new THREE.Points(
-      trailGeo,
-      new THREE.PointsMaterial({ color: 0xff6d12, size: 1.6, sizeAttenuation: true, transparent: true, opacity: 0.95 })
-    );
+    // Embers ride in two systems over their own geometries: fat,
+    // bright sparks along the head half of the path (the ball and
+    // the curve's apex) and smaller, sparser ones down the tail. The
+    // Points objects are built once the soft glow texture exists,
+    // further down; the group is what the scene adds and setTrail
+    // toggles.
+    const emberHeadGeo = new THREE.BufferGeometry();
+    emberHeadGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 3), 3));
+    const emberTailGeo = new THREE.BufferGeometry();
+    emberTailGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 3), 3));
+    const embers = new THREE.Group();
     embers.visible = false;
     const trailGlow = new THREE.PointLight(0xff8c2e, 0, 16);
 
     // The ribbon: two vertices per path point, pushed out sideways in
     // the ground plane. It hangs off the trail line object, which sits
     // at the world origin, so its coordinates are world coordinates.
-    const ribbonHalfWidth = 0.6; // a 1.2 m wide band of fire
+    // Its width and colour are a PROFILE along the path, u = 0 at the
+    // ball (the head) to u = 1 at the tail: the band swells where the
+    // Blaze burns hardest — just off the wall bounce in a staged
+    // ricochet, mid-body in live flight — and thins to nothing at the
+    // tail, while the colour runs from a near-white hot core at the
+    // head through bright and deep orange to a dark ember whose alpha
+    // fades out entirely at the tail tip.
+    const ribbonWidthStops = [[0, 0.5], [0.3, 0.62], [0.55, 0.75], [0.72, 0.88], [0.88, 0.5], [1, 0.08]];
+    const ribbonColorStops = [
+      [0, 1, 0.97, 0.88, 1],
+      [0.18, 1, 0.66, 0.18, 1],
+      [0.45, 1, 0.45, 0.05, 0.98],
+      [0.75, 0.95, 0.33, 0.01, 0.95],
+      [1, 0.5, 0.13, 0, 0],
+    ];
+    function ribbonProfile(stops, u) {
+      for (let s = 0; s < stops.length - 1; s++) {
+        const a = stops[s];
+        const b = stops[s + 1];
+        if (u <= b[0] || s === stops.length - 2) {
+          const t = Math.min(1, Math.max(0, (u - a[0]) / (b[0] - a[0] || 1)));
+          const out = [u];
+          for (let k = 1; k < a.length; k++) out.push(a[k] + (b[k] - a[k]) * t);
+          return out;
+        }
+      }
+      return stops[stops.length - 1];
+    }
     const ribbonGeo = new THREE.BufferGeometry();
     ribbonGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(trailMax * 2 * 3), 3));
+    ribbonGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(trailMax * 2 * 4), 4));
     const ribbonIndex = [];
     for (let i = 0; i < trailMax - 1; i++) {
       const a = i * 2, b = i * 2 + 1, c = i * 2 + 2, d = i * 2 + 3;
@@ -406,17 +443,19 @@
     }
     ribbonGeo.setIndex(ribbonIndex);
     // Normal blending, not additive: additive fire washes out to
-    // pale yellow on a bright green pitch, while a solid deep-orange
-    // band keeps its contrast the whole way across the frame. The
-    // colour is a deep orange-red on purpose: ACES tone mapping
-    // pushes bright orange toward yellow, and the v3 grade rendered
-    // 0xff7a1e as pale straw. The v5 grade lowers exposure for
-    // contrast, so the ribbon sits deeper still — 0xe64e00 — and
-    // keeps reading as fire instead of dimming with the frame.
+    // pale yellow on a bright green pitch, while a solid band keeps
+    // its contrast the whole way across the frame. The colour lives
+    // in the per-vertex profile above (the material tint stays
+    // white): deep orange through the body on purpose, because ACES
+    // tone mapping pushes bright orange toward yellow — the v3 grade
+    // rendered a flat bright orange as pale straw — with the hot
+    // near-white reserved for the head, where the ball itself burns.
+    // The four-component colour attribute carries a real alpha fade
+    // at the tail (the renderer enables vertex alpha for it).
     const ribbon = new THREE.Mesh(
       ribbonGeo,
       new THREE.MeshBasicMaterial({
-        color: 0xe64e00, transparent: true, opacity: 0.95,
+        color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.95,
         side: THREE.DoubleSide, depthWrite: false,
       })
     );
@@ -438,10 +477,26 @@
     gg.fillRect(0, 0, 128, 128);
     const glowTexture = new THREE.CanvasTexture(glowCanvas);
     // The embers share this soft round texture: untextured points
-    // draw as hard squares, which read as confetti, not fire.
-    embers.material.map = glowTexture;
-    embers.material.alphaMap = glowTexture;
-    embers.material.needsUpdate = true;
+    // draw as hard squares, which read as confetti, not fire. Head
+    // embers burn fat and bright; tail embers run smaller and dimmer.
+    const embersHead = new THREE.Points(
+      emberHeadGeo,
+      new THREE.PointsMaterial({
+        color: 0xffb347, size: 3.4, sizeAttenuation: true, transparent: true, opacity: 0.95,
+        map: glowTexture, alphaMap: glowTexture, depthWrite: false,
+      })
+    );
+    const embersTail = new THREE.Points(
+      emberTailGeo,
+      new THREE.PointsMaterial({
+        color: 0xf55f00, size: 2.0, sizeAttenuation: true, transparent: true, opacity: 0.7,
+        map: glowTexture, alphaMap: glowTexture, depthWrite: false,
+      })
+    );
+    embersHead.frustumCulled = false;
+    embersTail.frustumCulled = false;
+    embers.add(embersHead);
+    embers.add(embersTail);
     const glowSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: glowTexture, transparent: true,
@@ -483,9 +538,13 @@
           }
           attr.needsUpdate = true;
           // Sweep the ribbon along the same points: at each point the
-          // band runs perpendicular to the path's ground-plane heading.
+          // band runs perpendicular to the path's ground-plane heading,
+          // with the profile's width and colour for that point's place
+          // along the path (u = 0 at the ball, 1 at the tail).
           const rAttr = ribbon.geometry.getAttribute("position");
+          const cAttr = ribbon.geometry.getAttribute("color");
           const pts = this.trailPoints;
+          const denom = Math.max(pts.length - 1, 1);
           for (let i = 0; i < trailMax; i++) {
             const p = pts[Math.min(i, pts.length - 1)] || pos;
             const q = pts[Math.min(i + 1, pts.length - 1)] || p;
@@ -494,12 +553,38 @@
             const len = Math.hypot(dx, dz) || 1;
             dx /= len;
             dz /= len;
-            const px = -dz * ribbonHalfWidth;
-            const pz = dx * ribbonHalfWidth;
+            const u = pts.length ? Math.min(i / denom, 1) : i / (trailMax - 1);
+            const half = ribbonProfile(ribbonWidthStops, u)[1];
+            const px = -dz * half;
+            const pz = dx * half;
             rAttr.setXYZ(i * 2, p.x + px, p.y, p.z + pz);
             rAttr.setXYZ(i * 2 + 1, p.x - px, p.y, p.z - pz);
+            const col = ribbonProfile(ribbonColorStops, u);
+            cAttr.setXYZW(i * 2, col[1], col[2], col[3], col[4]);
+            cAttr.setXYZW(i * 2 + 1, col[1], col[2], col[3], col[4]);
           }
           rAttr.needsUpdate = true;
+          cAttr.needsUpdate = true;
+          // Embers: the head system takes the first 55% of the path
+          // (the ball and the curve's apex — dense, fat sparks), the
+          // tail system the rest (sparse, small). Each spark sits at a
+          // fixed per-index scatter, so a frozen staged path holds
+          // still instead of shimmering between frames.
+          const headCount = Math.ceil(pts.length * 0.55);
+          const eHead = emberHeadGeo.getAttribute("position");
+          const eTail = emberTailGeo.getAttribute("position");
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            const jx = Math.sin(i * 12.9898) * 0.24;
+            const jy = Math.abs(Math.sin(i * 78.233)) * 0.3;
+            const jz = Math.cos(i * 26.651) * 0.24;
+            if (i < headCount) eHead.setXYZ(i, p.x + jx, p.y + jy, p.z + jz);
+            else eTail.setXYZ(i - headCount, p.x + jx, p.y + jy, p.z + jz);
+          }
+          emberHeadGeo.setDrawRange(0, headCount);
+          emberTailGeo.setDrawRange(0, pts.length - headCount);
+          eHead.needsUpdate = true;
+          eTail.needsUpdate = true;
           glowSprite.position.set(0, ball.position.y, 0);
           trailGlow.position.set(pos.x, 1.2, pos.z);
         }

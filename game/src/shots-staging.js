@@ -171,18 +171,24 @@
       state.ball.lastWallHitAt = state.clock - 0.7; // fresh off the wall
       hooks.ballView.setTrail(true);
       hooks.ballView.trailFrozen = true; // do not let the live trail eat the staged curve
-      // The shot's whole path, sampled densely enough for the ribbon
-      // to draw it as one smooth band of fire: Raka's strike runs out
-      // to the north wall, strikes it at (36, -wallZ), and the Blaze
-      // curve — a quadratic arc bending in off the wall — swings wide
-      // around Vera and in at the far side of the goal.
+      // The shot's whole path, in two readable motions with the wall
+      // strike as the event between them. Incoming: Raka's strike
+      // runs fast and straight out to the north wall, striking it at
+      // (36, -wallZ). Outgoing: the Blaze curve — a quadratic arc
+      // whose control point sits high and wide, so the band RISES off
+      // the wall and bends in a true arc, clearing Vera below it,
+      // before dipping into the far side of the goal. The direction
+      // change at the wall is the widest angle in the frame: in
+      // along the wall, out across the pitch. Both legs are sampled
+      // densely enough for the ribbon to draw them as one smooth
+      // sweep, never as linked segments.
       const wallHit = { x: 36, y: 1.0, z: -31 };
-      const arcCtrl = { x: 52, y: 1.35, z: -14 };
+      const arcCtrl = { x: 55, y: 3.1, z: -16 };
       const arcEnd = { x: 49.5, y: 1.45, z: 1.5 };
       const shooter = { x: 26.5, y: 0.9, z: -25 };
       const stagedTrail = [arcEnd];
-      for (let i = 1; i <= 12; i++) {
-        const t = 1 - i / 12;
+      for (let i = 1; i <= 20; i++) {
+        const t = 1 - i / 20;
         const a = (1 - t) * (1 - t);
         const b = 2 * (1 - t) * t;
         const c = t * t;
@@ -192,7 +198,7 @@
           z: a * wallHit.z + b * arcCtrl.z + c * arcEnd.z,
         });
       }
-      for (const t of [0.3, 0.55, 0.8, 1]) {
+      for (const t of [0.18, 0.36, 0.54, 0.72, 0.88, 1]) {
         stagedTrail.push({
           x: wallHit.x + (shooter.x - wallHit.x) * t,
           y: wallHit.y + (shooter.y - wallHit.y) * t,
@@ -201,11 +207,14 @@
       }
       hooks.ballView.trailPoints = stagedTrail;
       // The bounce mark glows on the north wall where the shot struck,
-      // ringed by the burst of the impact.
+      // and the impact gets a real burst: three widening rings, a
+      // bright flash sprite at the strike point, and a spray of
+      // sparks thrown off the wall — the event the whole frame turns
+      // on, drawn big enough to read as one.
       hooks.stadium.flashBounce(36, -C.wallZ);
       hooks.stadium.bounceMark.material.opacity = 0.95;
-      hooks.stadium.bounceMark.scale.setScalar(1.25);
-      for (const [inner, outer, opacity] of [[1.15, 1.5, 0.75], [1.85, 2.1, 0.4]]) {
+      hooks.stadium.bounceMark.scale.setScalar(1.6);
+      for (const [inner, outer, opacity] of [[1.5, 1.95, 0.85], [2.4, 2.75, 0.5], [3.3, 3.55, 0.28]]) {
         const burst = new THREE.Mesh(
           new THREE.RingGeometry(inner, outer, 36),
           new THREE.MeshBasicMaterial({
@@ -216,6 +225,54 @@
         burst.position.set(36, 1.0, -C.wallZ + 0.35);
         hooks.scene.add(burst);
       }
+      const flashCanvas = document.createElement("canvas");
+      flashCanvas.width = 128;
+      flashCanvas.height = 128;
+      const fg = flashCanvas.getContext("2d");
+      const flashGrad = fg.createRadialGradient(64, 64, 2, 64, 64, 64);
+      flashGrad.addColorStop(0, "rgba(255,246,220,1)");
+      flashGrad.addColorStop(0.3, "rgba(255,170,60,0.85)");
+      flashGrad.addColorStop(1, "rgba(255,110,20,0)");
+      fg.fillStyle = flashGrad;
+      fg.fillRect(0, 0, 128, 128);
+      const flashTexture = new THREE.CanvasTexture(flashCanvas);
+      const flash = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: flashTexture, transparent: true, opacity: 0.95,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        })
+      );
+      flash.scale.setScalar(6);
+      flash.position.set(36, 1.0, -C.wallZ + 0.5);
+      hooks.scene.add(flash);
+      // The spark spray: a fixed, seeded scatter thrown off the wall
+      // face around the strike point — same frame every load.
+      let sparkSeed = 7;
+      const sparkRand = () => {
+        sparkSeed = (sparkSeed * 16807) % 2147483647;
+        return sparkSeed / 2147483647;
+      };
+      const sparkCount = 26;
+      const sparkPos = new Float32Array(sparkCount * 3);
+      for (let k = 0; k < sparkCount; k++) {
+        const ang = sparkRand() * Math.PI * 2;
+        const rad = 0.4 + sparkRand() * 1.9;
+        sparkPos[k * 3] = 36 + Math.cos(ang) * rad * 0.9;
+        sparkPos[k * 3 + 1] = Math.max(0.25, 1.0 + Math.sin(ang) * rad * 0.7);
+        sparkPos[k * 3 + 2] = -C.wallZ + 0.45 + sparkRand() * 0.9;
+      }
+      const sparkGeo = new THREE.BufferGeometry();
+      sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
+      const sparks = new THREE.Points(
+        sparkGeo,
+        new THREE.PointsMaterial({
+          color: 0xffd9a0, size: 1.15, sizeAttenuation: true, transparent: true, opacity: 0.95,
+          map: flashTexture, alphaMap: flashTexture,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        })
+      );
+      sparks.frustumCulled = false;
+      hooks.scene.add(sparks);
       // Reno, the Tempest keeper, is mid-dive and beaten — hung in the
       // air on the ball's side of the goal, close enough to the new
       // camera that the dive reads as a dive, not a fall.
