@@ -84,7 +84,7 @@
     difficulty: 1,
     lastScorer: null, lastScoringTeam: null, lastGoalRicochet: false, lastAssist: null, lastPasser: null,
     mvp: null, chargeShown: 0, infoLine: "", infoLock: false,
-    freeze: false, pendingReturn: null, time: 0,
+    freeze: false, pendingReturn: null, time: 0, setPiece: null,
   };
   state.captain = players.find((p) => p.roster.id === "raka");
   state.active = state.captain;
@@ -124,6 +124,12 @@
     p.figure.group.position.set(p.pos.x, 0, p.pos.z);
     p.figure.group.rotation.y = Math.atan2(Math.cos(p.facing), Math.sin(p.facing));
     p.figure.update(dt, p.speedNow, 0);
+    // A wall man jumping at a free-kick strike (free-kick.js sets
+    // jumpT on him): a half-second hop over the figure's own bob.
+    if (p.jumpT > 0) {
+      const progress = 1 - p.jumpT / 0.45;
+      p.figure.group.position.y += Math.sin(progress * Math.PI) * 0.55;
+    }
     p.figure.marker.visible = p === state.active && state.phase === "play";
   }
 
@@ -214,6 +220,14 @@
       const d = Math.hypot(holder.pos.x - p.pos.x, holder.pos.z - p.pos.z);
       const ghosting = state.time < holder.ghostUntil;
       if (d <= C.tackleDistance + 0.7 && !ghosting) {
+        // Contact. A challenge from the front or the side plays the
+        // ball and wins it; one from behind the carrier's shoulder
+        // line plays the man — a foul, and the carrier's team gets a
+        // free kick where he went down (free-kick.js owns the rule).
+        if (B.isFoulChallenge(p, holder)) {
+          B.awardFreeKick(state, holder, p, events);
+          return true;
+        }
         state.ball.holder = p;
         state.meter.noteTurnover(holder.team.id);
         p.stats.tackles += 1;
@@ -393,6 +407,7 @@
         p.skillCd = 0;
       }
       state.meter.reset();
+      state.setPiece = null;
       state.phase = "play";
       chaseCam.mode = "chase";
       B.resetKickoff(state, "home");
@@ -414,6 +429,8 @@
       if (event.type === "wallBounce") {
         stadium.flashBounce(event.x, event.z);
         audio.kick();
+      } else if (event.type === "foul") {
+        audio.whistle(2);
       } else if (event.type === "goal") {
         const scoringTeam = event.side > 0 ? "home" : "away";
         const scorer = state.ball.shotBy && state.ball.shotBy.team.id === scoringTeam
@@ -450,6 +467,12 @@
 
   function updateInfoLine() {
     if (state.infoLock) return;
+    if (state.phase === "setpiece" && state.setPiece) {
+      state.infoLine = state.setPiece.teamId === "home"
+        ? "FREE KICK — AIM WITH THE MOUSE • HOLD K, RELEASE TO STRIKE • A LIT BLAZE BENDS IT 35° AROUND THE WALL"
+        : "FREE KICK AGAINST YOU — THE WALL IS SET • WIN THE SECOND BALL";
+      return;
+    }
     const m = state.meter;
     if (m.blazeReady.home) {
       state.infoLine = "BLAZE LIT — SHOOT NOW: THE BALL BENDS 35° WITH A FIRE TRAIL";
@@ -507,11 +530,18 @@
         // The celebration: play is frozen, the clock file runs the
         // pause down and resets the kickoff when it lapses.
         B.tickClock(state, dt, events);
+      } else if (state.phase === "setpiece") {
+        // A free kick is being set: the ball is dead on the spot,
+        // the wall forms and the taker aims (free-kick.js). The
+        // clock, possession and ball physics all hold off until the
+        // strike puts the ball back in play.
+        B.updateFreeKick(state, dt, snap, events, { movePlayer, shoot: doShoot, random });
       }
       for (const p of players) {
         p.skillCd = Math.max(0, p.skillCd - dt);
         p.tackleCd = Math.max(0, p.tackleCd - dt);
         p.stunned = Math.max(0, p.stunned - dt);
+        p.jumpT = Math.max(0, (p.jumpT || 0) - dt);
         if (p !== state.active || !input) {
           p.stamina = Math.min(C.staminaMax, p.stamina + C.staminaRecoverPerSecond * dt * 0.4);
         }
@@ -535,6 +565,10 @@
           p.figure.runPhase = p.stagedPose.phase;
           p.figure.update(0, p.stagedPose.speed, 0);
           if (p.stagedPose.armsUp) p.figure.celebrate();
+          // A staged leap (the free-kick wall's jumping end man):
+          // the figure's own update owns the bob, the staging adds
+          // the height of the jump on top of it.
+          if (p.stagedPose.jumpY) p.figure.group.position.y += p.stagedPose.jumpY;
         } else {
           p.figure.update(dt, 0, 0);
         }

@@ -148,9 +148,9 @@
     quickItem.addEventListener("click", () => api.startMatch("quick"));
     el("div", "howto", screen,
       "HOW IT PLAYS — you control whoever carries the ball; a pass hands control to its receiver. " +
-      "Defending, you are the man nearest the ball (SPACE switches / tackles). The walls keep the ball live: " +
-      "bounce a shot in off them. Five passes in a row light the BLAZE SHOT, a curving fire shot. " +
-      "Pick your captain with 1-6 before kickoff — the captain's skill is the strongest on the pitch.");
+      "Defending, you are the man nearest the ball (SPACE switches / tackles); tackles from behind are fouls " +
+      "and concede free kicks. The walls keep the ball live: bounce a shot in off them. Five passes in a row " +
+      "light the BLAZE SHOT. Pick your captain with 1-6 — his skill is the strongest on the pitch.");
     const strip = el("div", "starters-strip", screen);
     for (const p of B.HOME_TEAM.players) {
       const skill = B.SKILLS[p.skill];

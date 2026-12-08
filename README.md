@@ -23,6 +23,12 @@ that bends 35° around a defender.
 - **Pick a captain** on the title screen with keys 1–6. The captain
   wears the gold ring and holds the strongest skill; control is never
   locked to him.
+- **Fouls and free kicks.** A tackle that wins the ball is legal; one
+  that comes in from behind the carrier is a foul and concedes a free
+  kick at the spot. The defence builds a wall of its nearest men, its
+  keeper sets, and the taker aims with the mouse and strikes with K —
+  a lit Blaze bends the free kick 35° around the wall, and the ball
+  stays live off the save, the wall and the rebound.
 - **Twelve original players, twelve skills:** Blaze Curve Shot, Ghost
   Dribble, One-Two Pulse, Wall Tackle, Pivot Ping, Rail Runner,
   Venom Volley, Slipstream, Switchblade Pass, Iron Shoulder,
@@ -56,11 +62,13 @@ there with the kit's `buildDossier`.
 - `game/src/` — the game's own source, one job per file: ball
   physics and ricochets, control switching, the role brain and
   keeper AI, skills and the Blitz Meter, the match clock and
-  kickoffs, the Neon Cup bracket, the chase camera, the HUD and
-  radar, the stadium, and the staged screenshot states.
+  kickoffs, fouls and free kicks, the Neon Cup bracket, the chase
+  camera, the HUD and radar, the stadium, and the staged screenshot
+  states.
 - `game/vendor/three.min.js` — the vendored Three.js build.
 - `vendor/makefun-game.ts` — the kit's dossier library, unchanged.
 - `screenshots/` — the four judged frames: title and full arena,
-  the chase-cam hero, the ricochet goal, and full time with the cup.
+  the chase-cam siege, the free-kick goal bent around the wall, and
+  full time with the cup.
 
 Licensed under the MIT License (see `LICENSE`).

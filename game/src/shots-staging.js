@@ -97,47 +97,47 @@
       place(raka, 14, -4, 12);
       raka.ghostUntil = 999; // mid Ghost Dribble, leaned into the run
       pose(raka, 8.5, 2.2); // mid-stride, driving at the goal
-      // The frame is staged as a live attacking moment in depth
-      // layers, not a team photo: everyone is mid-stride at their
-      // own phase of the run cycle, facing the way their run takes
-      // them, at four distinct distances from the camera.
-      // NEAR layer — Tara bursts into the frame on the near flank,
-      // a step behind-left of the carrier but nearer the camera, so
-      // she stands noticeably larger than Raka and fills the grass
-      // the old frame left bare in the bottom-left. Her spot is
-      // measured against the HUD: her body lands right of the
-      // player card and above the bottom strip.
-      place(player(state, "tara"), 12.9, -5.5, 28);
-      pose(player(state, "tara"), 9, 0.7);
-      // MID layer — the duel and the support around it: Kian
-      // pressing in close from the front-right, mid-lunge at the
-      // carrier; Milo driving up the left in support; Vera closing
-      // on the carrier from mid-left; Sora sprinting ahead-right
+      // The frame is staged as a SIEGE: Raka has dribbled into a
+      // trap and the Tempest ring is closing on the ball from every
+      // side — the ball at the centre of the pressure is the first
+      // thing the frame says. Four defenders form the ring itself at
+      // lunge distance, a fifth is arriving, and the Comets' outlets
+      // wait at the ring's edge for the pass that beats it.
+      // THE RING — Vera and Kian press from the front, left and
+      // right, close enough to lunge; Serkan closes the escape from
+      // directly behind; Dario cuts the passing lane on the open
+      // side. Every facing points at the carrier.
+      place(player(state, "vera"), 16.6, -2.0, -142);
+      pose(player(state, "vera"), 7.5, 3.9);
+      place(player(state, "kian"), 16.7, -6.5, 137);
+      pose(player(state, "kian"), 8, 1.3);
+      place(player(state, "serkan"), 11.6, -2.4, -34);
+      pose(player(state, "serkan"), 8, 4.4);
+      place(player(state, "dario"), 14.6, -0.9, -101);
+      pose(player(state, "dario"), 6, 2.8);
+      // The fifth Tempest man arriving to complete the trap.
+      place(player(state, "vane"), 20.6, -10.6, 135);
+      pose(player(state, "vane"), 9, 5.2);
+      // THE OUTLETS — Milo bursts into the near foreground on the
+      // flank, big in the frame's bottom-left the way Tara was in
+      // v9, offering the carrier his escape lane; Tara holds the
+      // far-side lane and Sora is already sprinting beyond the ring
       // toward the box.
-      place(player(state, "kian"), 18.5, -0.5, 200);
-      pose(player(state, "kian"), 7.5, 3.9);
-      place(player(state, "milo"), 19, -13, 30);
-      pose(player(state, "milo"), 7, 5.3);
-      place(player(state, "vera"), 25, -10.5, 138);
-      pose(player(state, "vera"), 8.5, 4.6);
-      place(player(state, "sora"), 27, 5, 8);
+      place(player(state, "milo"), 12.6, -8.8, 40);
+      pose(player(state, "milo"), 9, 0.7);
+      place(player(state, "tara"), 21.5, 4.5, 15);
+      pose(player(state, "tara"), 8.5, 3.1);
+      place(player(state, "sora"), 28, 8.5, 8);
       pose(player(state, "sora"), 9.5, 1.5);
-      // FAR layer — the rest of the match recovering at varied
-      // depths and angles: Bima jogging across the back, Jalu
-      // turned to face the play he screens, and the Tempest four
-      // getting back toward their goal, each on his own line.
+      // FAR layer — the rest of the match at varied depths: Bima
+      // across the back, Jalu turned to the play he screens, Ozan
+      // recovering toward his goal.
       place(player(state, "bima"), 26, -19, 130);
       pose(player(state, "bima"), 5.5, 1.1);
       place(player(state, "jalu"), 30, 13, 225);
       pose(player(state, "jalu"), 6, 5.5);
-      place(player(state, "dario"), 36, -6, 355);
-      pose(player(state, "dario"), 8, 2.0);
-      place(player(state, "ozan"), 40, -14, 170);
+      place(player(state, "ozan"), 38, -16, 170);
       pose(player(state, "ozan"), 6, 4.9);
-      place(player(state, "serkan"), 31, 10, 195);
-      pose(player(state, "serkan"), 7, 5.7);
-      place(player(state, "vane"), 38, 7, 340);
-      pose(player(state, "vane"), 9, 4.4);
       state.keepers[0].figure.group.position.set(-C.goalLineX + 1.6, 0, 3);
       state.keepers[1].figure.group.position.set(C.goalLineX - 1.6, 0, -2);
       // At his feet, but stepped half a pace to his right-front: dead
@@ -145,19 +145,15 @@
       // front foot the whole ball reads.
       state.ball.pos.x = 15.3;
       state.ball.pos.z = -2.8;
-      // The Ghost Dribble made visible: three afterimage clones of
-      // Raka trail him along the line he has just run, fading with
-      // distance — the skill reads in a still frame, not just in play.
+      // The Ghost Dribble made visible: ONE afterimage clone of
+      // Raka trails him on the line he dribbled in on — he carried
+      // the ball into this trap at pace. A single ghost this time:
+      // the ring is the subject of the frame, and a three-clone
+      // trail would clutter the space Serkan is closing through.
       const homeTeam = B.HOME_TEAM;
       const rakaIndex = homeTeam.players.findIndex((entry) => entry.id === "raka");
-      // The clones shrink and fade as they fall behind: full-size
-      // ghosts between the camera and the carrier would loom larger
-      // than the hero himself and read as a rendering bug, while a
-      // tapering trail reads as speed.
       const ghostSpots = [
-        { x: 12.1, z: -4.4, opacity: 0.28, scale: 0.88, phase: 2.4 },
-        { x: 10.8, z: -4.7, opacity: 0.18, scale: 0.8, phase: 2.9 },
-        { x: 9.5, z: -5.0, opacity: 0.1, scale: 0.72, phase: 3.4 },
+        { x: 12.2, z: -4.55, opacity: 0.22, scale: 0.85, phase: 2.6 },
       ];
       for (const spot of ghostSpots) {
         const ghost = B.makePlayerFigure(homeTeam, raka.roster, homeTeam.skinTones[rakaIndex]);
@@ -204,158 +200,98 @@
       const raka = player(state, "raka");
       state.lastScorer = raka;
       raka.stats.goals = 2;
-      place(raka, 26, -25, -18);
+      // THE FREE-KICK GOAL. The frozen instant just after the
+      // strike: a foul 22 metres out gave Raka the free kick, the
+      // Tempest wall stands where the engine's own planFreeKick
+      // puts it, and the Blaze shot is already bending around the
+      // wall's end man — who is in the air — into the far top
+      // corner, with Reno diving late across his goal. The frame
+      // shows the system's own geometry: the plan below is the same
+      // one awardFreeKick builds in a live match.
+      const spot = { x: 26, z: -6 };
+      const plan = B.planFreeKick(state, spot, "home");
+      place(raka, plan.takerSpot.x, plan.takerSpot.z, (plan.takerFacing * 180) / Math.PI);
       pose(raka, 3, 1.9); // the strike's follow-through, still moving
-      freeBall(state, 49.5, 1.5);
-      state.ball.pos.y = 1.1;
+      // The wall, exactly where the plan puts it: shoulder to
+      // shoulder, facing the ball. The end man on the side the shot
+      // bends around is off the ground, arms up to make himself big.
+      for (const w of plan.wall) {
+        place(w.player, w.x, w.z, (w.facing * 180) / Math.PI);
+      }
+      const jumper = plan.wall[plan.wall.length - 1].player;
+      pose(jumper, 0, 0.5, true);
+      jumper.stagedPose.jumpY = 0.55;
+      for (let i = 0; i < plan.wall.length - 1; i++) {
+        pose(plan.wall[i].player, 0, 0.8 + i * 0.4);
+      }
+      // The ball is past the wall and entering the far top corner,
+      // still on its Blaze trail.
+      freeBall(state, 47.8, 5.0);
+      state.ball.pos.y = 2.2;
       state.ball.blaze = true;
-      state.ball.lastWallHitAt = state.clock - 0.7; // fresh off the wall
       hooks.ballView.setTrail(true);
       hooks.ballView.trailFrozen = true; // do not let the live trail eat the staged curve
-      // The shot's whole path, in two readable motions with the wall
-      // strike as the event between them. Incoming: Raka's strike
-      // runs fast and straight out to the north wall, striking it at
-      // (36, -wallZ). Outgoing: the Blaze curve — a quadratic arc
-      // whose control point sits high and wide, so the band RISES off
-      // the wall and bends in a true arc, clearing Vera below it,
-      // before dipping into the far side of the goal. The direction
-      // change at the wall is the widest angle in the frame: in
-      // along the wall, out across the pitch. Both legs are sampled
-      // densely enough for the ribbon to draw them as one smooth
-      // sweep, never as linked segments.
-      const wallHit = { x: 36, y: 1.0, z: -31 };
-      const arcCtrl = { x: 55, y: 3.1, z: -16 };
-      const arcEnd = { x: 49.5, y: 1.45, z: 1.5 };
-      const shooter = { x: 26.5, y: 0.9, z: -25 };
-      const stagedTrail = [arcEnd];
-      for (let i = 1; i <= 20; i++) {
-        const t = 1 - i / 20;
-        const a = (1 - t) * (1 - t);
-        const b = 2 * (1 - t) * t;
-        const c = t * t;
+      // The trail restaged onto the free-kick arc: a cubic sweep
+      // whose tail leaves Raka's boot driving at the covered side
+      // of the wall, then bends around the jumping end man and
+      // climbs into the far corner. Head-first, as the live trail
+      // stores it: index 0 is the ball.
+      const boot = { x: 26.4, y: 0.9, z: -5.5 };
+      const ctrl1 = { x: 31.5, y: 1.5, z: -5.6 };
+      const ctrl2 = { x: 39, y: 3.1, z: 2.8 };
+      const ballHead = { x: 47.8, y: 2.56, z: 5.0 };
+      const stagedTrail = [];
+      for (let i = 0; i <= 26; i++) {
+        const t = 1 - i / 26;
+        const s = 1 - t;
         stagedTrail.push({
-          x: a * wallHit.x + b * arcCtrl.x + c * arcEnd.x,
-          y: a * wallHit.y + b * arcCtrl.y + c * arcEnd.y,
-          z: a * wallHit.z + b * arcCtrl.z + c * arcEnd.z,
-        });
-      }
-      for (const t of [0.18, 0.36, 0.54, 0.72, 0.88, 1]) {
-        stagedTrail.push({
-          x: wallHit.x + (shooter.x - wallHit.x) * t,
-          y: wallHit.y + (shooter.y - wallHit.y) * t,
-          z: wallHit.z + (shooter.z - wallHit.z) * t,
+          x: s * s * s * boot.x + 3 * s * s * t * ctrl1.x + 3 * s * t * t * ctrl2.x + t * t * t * ballHead.x,
+          y: s * s * s * boot.y + 3 * s * s * t * ctrl1.y + 3 * s * t * t * ctrl2.y + t * t * t * ballHead.y,
+          z: s * s * s * boot.z + 3 * s * s * t * ctrl1.z + 3 * s * t * t * ctrl2.z + t * t * t * ballHead.z,
         });
       }
       hooks.ballView.trailPoints = stagedTrail;
-      // The bounce mark glows on the north wall where the shot struck,
-      // and the impact gets a real burst: three widening rings, a
-      // bright flash sprite at the strike point, and a spray of
-      // sparks thrown off the wall — the event the whole frame turns
-      // on, drawn big enough to read as one.
-      hooks.stadium.flashBounce(36, -C.wallZ);
-      hooks.stadium.bounceMark.material.opacity = 0.95;
-      hooks.stadium.bounceMark.scale.setScalar(1.6);
-      for (const [inner, outer, opacity] of [[1.5, 1.95, 0.85], [2.4, 2.75, 0.5], [3.3, 3.55, 0.28]]) {
-        const burst = new THREE.Mesh(
-          new THREE.RingGeometry(inner, outer, 36),
-          new THREE.MeshBasicMaterial({
-            color: 0xffcf4d, transparent: true, opacity,
-            blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
-          })
-        );
-        burst.position.set(36, 1.0, -C.wallZ + 0.35);
-        hooks.scene.add(burst);
-      }
-      const flashCanvas = document.createElement("canvas");
-      flashCanvas.width = 128;
-      flashCanvas.height = 128;
-      const fg = flashCanvas.getContext("2d");
-      const flashGrad = fg.createRadialGradient(64, 64, 2, 64, 64, 64);
-      flashGrad.addColorStop(0, "rgba(255,246,220,1)");
-      flashGrad.addColorStop(0.3, "rgba(255,170,60,0.85)");
-      flashGrad.addColorStop(1, "rgba(255,110,20,0)");
-      fg.fillStyle = flashGrad;
-      fg.fillRect(0, 0, 128, 128);
-      const flashTexture = new THREE.CanvasTexture(flashCanvas);
-      const flash = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: flashTexture, transparent: true, opacity: 0.95,
-          blending: THREE.AdditiveBlending, depthWrite: false,
-        })
-      );
-      flash.scale.setScalar(6);
-      flash.position.set(36, 1.0, -C.wallZ + 0.5);
-      hooks.scene.add(flash);
-      // The spark spray: a fixed, seeded scatter thrown off the wall
-      // face around the strike point — same frame every load.
-      let sparkSeed = 7;
-      const sparkRand = () => {
-        sparkSeed = (sparkSeed * 16807) % 2147483647;
-        return sparkSeed / 2147483647;
-      };
-      const sparkCount = 26;
-      const sparkPos = new Float32Array(sparkCount * 3);
-      for (let k = 0; k < sparkCount; k++) {
-        const ang = sparkRand() * Math.PI * 2;
-        const rad = 0.4 + sparkRand() * 1.9;
-        sparkPos[k * 3] = 36 + Math.cos(ang) * rad * 0.9;
-        sparkPos[k * 3 + 1] = Math.max(0.25, 1.0 + Math.sin(ang) * rad * 0.7);
-        sparkPos[k * 3 + 2] = -C.wallZ + 0.45 + sparkRand() * 0.9;
-      }
-      const sparkGeo = new THREE.BufferGeometry();
-      sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
-      const sparks = new THREE.Points(
-        sparkGeo,
-        new THREE.PointsMaterial({
-          color: 0xffd9a0, size: 1.15, sizeAttenuation: true, transparent: true, opacity: 0.95,
-          map: flashTexture, alphaMap: flashTexture,
-          blending: THREE.AdditiveBlending, depthWrite: false,
-        })
-      );
-      sparks.frustumCulled = false;
-      hooks.scene.add(sparks);
-      // Reno, the Tempest keeper, is mid-dive and beaten — hung in the
-      // air on the ball's side of the goal, close enough to the new
-      // camera that the dive reads as a dive, not a fall.
+      // Reno, the Tempest keeper, dives late across his goal toward
+      // the corner the ball is already entering — stretched out on
+      // the ball's side, close enough to the camera that the dive
+      // reads as a dive, not a fall.
       const reno = state.keepers[1];
       reno.pos.x = C.goalLineX - 1.4;
-      reno.pos.z = -1;
+      reno.pos.z = 2.4;
       reno.dive = 1;
       reno.diveDir = 1;
       reno.figure.group.position.set(reno.pos.x, 0, reno.pos.z);
       reno.figure.update(0.016, 0, 1);
       const bara = state.keepers[0];
       bara.figure.group.position.set(bara.pos.x, 0, bara.pos.z);
-      // The rest of the match reacts around the goal — placed and
-      // posed to keep the trail's sightline and the net clear: the
-      // arc's band runs from Raka through the wall strike to the
-      // goal mouth, and nobody new stands on that line.
-      place(player(state, "ozan"), 40, 6, -28); // near side, turning toward the goal he just saw scored on
-      pose(player(state, "ozan"), 4, 2.4);
-      place(player(state, "vera"), 45, -18, 200); // under the arc: the curve bends around her
-      pose(player(state, "vera"), 5, 4.2);
-      place(player(state, "sora"), 27, 14, 0);
-      pose(player(state, "sora"), 6, 0.9);
-      place(player(state, "milo"), 43, -12, 55); // arriving at the far edge of the box, arms up, turning to the goal
+      // The rest of the match reacts around the strike, kept clear
+      // of the trail's sweep from the kick spot to the far corner:
+      // the two Tempest men who were not in the wall, Milo arriving
+      // at the far side of the box with his arms up, and the rest
+      // trailing the play at their own depths.
+      place(player(state, "vera"), 34, 12, -150);
+      pose(player(state, "vera"), 6, 2.2);
+      place(player(state, "kian"), 40, -13, -60);
+      pose(player(state, "kian"), 5, 3.3);
+      place(player(state, "milo"), 42, 10, -35);
       pose(player(state, "milo"), 2, 1.0, true);
+      place(player(state, "sora"), 38, 15, -20);
+      pose(player(state, "sora"), 6, 0.9);
+      place(player(state, "tara"), 30, -16, 50);
+      pose(player(state, "tara"), 7.5, 4.2);
+      place(player(state, "jalu"), 8, 14, 20);
+      pose(player(state, "jalu"), 5, 0.4);
       place(player(state, "bima"), -20, -6, 0);
       pose(player(state, "bima"), 5, 1.8);
-      place(player(state, "kian"), 18, -16, 180);
-      pose(player(state, "kian"), 7, 5.9);
-      place(player(state, "dario"), 20, -28, 40); // trailing the play on the far side, still chasing it in
-      pose(player(state, "dario"), 8, 1.1);
-      place(player(state, "tara"), 24, -20, 50);
-      pose(player(state, "tara"), 7.5, 4.2);
-      place(player(state, "serkan"), 38, -24, 60); // beaten on the far side, turning back to the goal
-      pose(player(state, "serkan"), 5, 5.1);
       state.active = raka;
-      // High enough to look down on the arc's plan shape — a low
-      // camera along the shot's axis flattens the bend into a straight
-      // line — with the shooter at the near edge, the wall mark upper
-      // left, and the goal with Reno mid-dive at the far side.
-      cam.setFixed({ x: 24, y: 12, z: 10 }, { x: 40, y: 0, z: -14 });
-      state.ticker.lines = ["GOAL! RAKA scores off the WALL — a ricochet goal! 3-1"];
-      state.infoLine = "RICOCHET GOAL: WALL BOUNCE + 35° CURVE • COMBO SPENT • POWER 92";
+      // From behind and above the kick: Raka and the wall in the
+      // near half, the bending trail crossing the frame, and the
+      // goal with Reno's late dive at the far side. High enough
+      // that the bend reads as a bend — a low camera along the
+      // shot's axis would flatten the curve into a straight line.
+      cam.setFixed({ x: 14, y: 10.5, z: -14 }, { x: 37, y: 0.5, z: -0.5 });
+      state.ticker.lines = ["GOAL! RAKA bends the free kick around the wall — 3-1"];
+      state.infoLine = "FREE KICK GOAL: 35° CURVE AROUND THE 4-MAN WALL • BLAZE SPENT • POWER 92";
     }
 
     if (shot === "fulltime") {

@@ -47,7 +47,15 @@
             this.push(`${event.player} — ${event.skill}!`);
             break;
           case "tackleWon":
-            this.push(`${event.player} wins it clean — no fouls in the Arena`);
+            this.push(`${event.player} wins it clean — all ball, no foul`);
+            break;
+          case "foul":
+            this.push(
+              `FOUL! ${event.player} brings down ${event.fouled} from behind — free kick, ${event.team === "home" ? "Comets" : "Tempest"}`
+            );
+            break;
+          case "freeKickTaken":
+            this.push(`${event.player} strikes the free kick…`);
             break;
           case "wallBounce":
             if (random.chance(0.3)) this.push("Off the glowing wall and back into play!");

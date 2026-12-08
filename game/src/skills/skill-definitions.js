@@ -42,7 +42,7 @@
     },
     ironShoulder: {
       name: "IRON SHOULDER", cooldown: 9, kind: "defend",
-      blurb: "Shoulder charge 3m: wins the ball, no foul here",
+      blurb: "Shoulder charge 3m: wins it — from behind it's a foul",
       lungeDistance: 3.0,
     },
     pivotPing: {
